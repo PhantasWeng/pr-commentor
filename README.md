@@ -27,7 +27,7 @@ PR Commentor injects a **Generate Summary** button into every GitHub pull reques
 
 - **Two AI providers** — choose between Claude (Anthropic) and GPT (OpenAI). Bring your own API key; nothing is stored outside your browser.
 - **Two output styles** — *PR Summary* produces an overall summary with a description, commit list, and testing notes. *Per-commit* explains each commit individually, one by one.
-- **Output language** — English or 繁體中文 (Traditional Chinese). Switch at any time in Settings.
+- **Output language** — 16 languages: English, 繁體中文, 简体中文, 日本語, 한국어, Español, Português, Français, Deutsch, Italiano, Русский, ไทย, Tiếng Việt, Bahasa Indonesia, Türkçe, and Nederlands. Switch at any time in Settings.
 - **Custom instructions** — prepend your own instructions to every prompt (e.g. "Always flag missing tests. Focus on security implications.") to enforce team conventions.
 - **Model selection with Scan** — type any model name or hit Scan to auto-discover available models from the selected provider's API.
 - **Connection test** — verify your API key and model work before you need them.
@@ -55,7 +55,7 @@ Your GitHub token and AI API key are stored only in Chrome's encrypted sync stor
 | Generate Title | Suggests a concise PR title (≤ 72 chars, imperative mood) next to the title field |
 | AI Providers | Claude (`claude-sonnet-4-6`) · GPT (`gpt-4o`) — fully configurable |
 | Output Style | **PR Summary** (overall) or **Per-commit** (explain each commit individually) |
-| Output Language | English · 繁體中文 |
+| Output Language | 16 languages (EN, 繁中, 简中, 日, 한, ES, PT, FR, DE, IT, RU, TH, VI, ID, TR, NL) |
 | Custom Instructions | Prefix prompt injected before every AI call |
 | Model Scan | Auto-fetches available models from Anthropic / OpenAI API |
 | Connection Test | One-click API key + model validation |
@@ -122,7 +122,7 @@ Click **Test Connection** to confirm everything is working.
 | Setting | Options |
 |---|---|
 | Style | PR Summary · Per-commit |
-| Language | English · 繁體中文 |
+| Language | 16 languages (EN, 繁中, 简中, 日, 한, ES, PT, FR, DE, IT, RU, TH, VI, ID, TR, NL) |
 | Custom Instructions | Free-text, prepended to every prompt |
 
 Click **Save settings** when done.
@@ -155,11 +155,13 @@ Works on PR pages (`/pull/*`) and on compare pages (`/compare/*`) before a PR is
 
 ```bash
 npm install          # Install dependencies
-npm run dev          # Vite dev build with watch
+npm run dev          # Build with watch mode (auto-rebuilds on file changes)
 npm run build        # Production build → dist/
 npm run zip          # Build + package dist/ into build/pr-commentor-x.x.x.zip
 npm run zip:only     # Package dist/ only (skip rebuild)
 ```
+
+> **Note:** `npm run dev` uses `vite build --watch` instead of `vite` (Vite dev server). The `@crxjs/vite-plugin` v2 beta has compatibility issues with Vite 5's dev server — the generated `service-worker-loader.js` tries to connect to `localhost:5173`, which doesn't work for Chrome Extension service workers. Using `build --watch` produces correct output while still auto-rebuilding on every file change. After each rebuild, reload the extension in `chrome://extensions` to see your changes.
 
 **Stack:** TypeScript · Vite · `@crxjs/vite-plugin` · Manifest V3
 

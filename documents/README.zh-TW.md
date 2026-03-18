@@ -27,7 +27,7 @@ PR Commentor 在每個 GitHub Pull Request 的留言工具列中注入 **Generat
 
 - **支援兩大 AI 服務** — 可選擇 Claude（Anthropic）或 GPT（OpenAI）。使用自己的 API 金鑰，所有資料不離開瀏覽器。
 - **兩種輸出格式** — *PR Summary* 產生整體摘要（包含描述、commit 清單、測試注意事項）；*Per-commit* 則逐一說明每個 commit 做了什麼。
-- **輸出語言** — 英文或繁體中文，隨時可在設定中切換。
+- **輸出語言** — 支援 16 種語言：English、繁體中文、简体中文、日本語、한국어、Español、Português、Français、Deutsch、Italiano、Русский、ไทย、Tiếng Việt、Bahasa Indonesia、Türkçe、Nederlands，隨時可在設定中切換。
 - **自訂指令** — 在每次 prompt 前加入自訂說明（例如：「請標出缺少測試的地方，並聚焦於資安影響」），強制套用團隊規範。
 - **模型掃描** — 手動輸入模型名稱，或點擊 Scan 從 API 自動列出可用模型。
 - **連線測試** — 一鍵驗證 API 金鑰與模型是否正常運作。
@@ -55,7 +55,7 @@ GitHub Token 與 AI API 金鑰僅儲存於 Chrome 的加密同步儲存空間，
 | Generate Title | 在標題欄旁建議一個簡潔的 PR 標題（≤ 72 字元，祈使語氣） |
 | AI 服務 | Claude (`claude-sonnet-4-6`) · GPT (`gpt-4o`) — 完全可自訂 |
 | 輸出格式 | **PR Summary**（整體摘要）或 **Per-commit**（逐一說明每個 commit） |
-| 輸出語言 | English · 繁體中文 |
+| 輸出語言 | 16 種語言（EN、繁中、简中、日、한、ES、PT、FR、DE、IT、RU、TH、VI、ID、TR、NL） |
 | 自訂指令 | 在每次 AI 呼叫前加入自訂 prefix prompt |
 | 模型掃描 | 自動從 Anthropic / OpenAI API 抓取可用模型清單 |
 | 連線測試 | 一鍵驗證 API 金鑰與模型設定 |
@@ -122,7 +122,7 @@ npm run build
 | 設定 | 選項 |
 |---|---|
 | 格式 | PR Summary · Per-commit |
-| 語言 | English · 繁體中文 |
+| 語言 | 16 種語言（EN、繁中、简中、日、한、ES、PT、FR、DE、IT、RU、TH、VI、ID、TR、NL） |
 | 自訂指令 | 自由輸入文字，會附加在每次 prompt 的開頭 |
 
 完成後點擊 **Save settings** 儲存。
@@ -155,11 +155,13 @@ npm run build
 
 ```bash
 npm install          # 安裝相依套件
-npm run dev          # Vite 開發模式（watch）
+npm run dev          # 建置並監聽檔案變更（自動重新建置）
 npm run build        # 正式建置 → 輸出至 dist/
 npm run zip          # 建置並打包 dist/ 為 build/pr-commentor-x.x.x.zip
 npm run zip:only     # 只打包（已建置過時使用，跳過 build 步驟）
 ```
+
+> **注意：** `npm run dev` 使用 `vite build --watch` 而非 `vite`（Vite dev server）。`@crxjs/vite-plugin` v2 beta 與 Vite 5 的 dev server 存在相容性問題 — 產生的 `service-worker-loader.js` 會嘗試連線至 `localhost:5173`，但 Chrome Extension 的 service worker 無法正常運作。使用 `build --watch` 可產生正確的輸出，同時保留檔案變更時自動重新建置的功能。每次重新建置後，請至 `chrome://extensions` 重新載入擴充功能以套用變更。
 
 **技術棧：** TypeScript · Vite · `@crxjs/vite-plugin` · Manifest V3
 
