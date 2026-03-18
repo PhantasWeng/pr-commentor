@@ -32,6 +32,10 @@ PR Commentor 在每個 GitHub Pull Request 的留言工具列中注入 **Generat
 - **模型掃描** — 手動輸入模型名稱，或點擊 Scan 從 API 自動列出可用模型。
 - **連線測試** — 一鍵驗證 API 金鑰與模型是否正常運作。
 - **支援私有 repo** — 設定具備 `repo` 權限的 GitHub Token 即可使用私有儲存庫。
+- **介面語言** — 設定頁面本身也支援全部 16 種語言，讓你用自己習慣的語言進行設定。
+- **Inline review comment 支援** — Generate Summary 不僅可用於主留言框，也支援 code review 時的 inline comment thread。
+- **Token 顯示切換** — GitHub Token 和 API Key 欄位有眼睛圖示，可切換密碼顯示/隱藏。
+- **智慧模型過濾** — Scan 功能會過濾 OpenAI 模型，只顯示 chat 類模型（`gpt-*`、`o1*`、`o3*`），保持清單精簡。
 - **深色模式相容** — 使用 GitHub 原生 CSS 自訂屬性，所有主題下皆顯示正常。
 - **GitHub SPA 導航支援** — 在 PR 之間切換頁面時無需重新整理，按鈕持續運作。
 
@@ -51,15 +55,18 @@ GitHub Token 與 AI API 金鑰僅儲存於 Chrome 的加密同步儲存空間，
 
 | 功能 | 說明 |
 |---|---|
-| Generate Summary | 在任意留言框內插入完整 PR 摘要（概述 + commit + 測試注意事項） |
+| Generate Summary | 在任意留言框（含 inline review comment）插入完整 PR 摘要（概述 + commit + 測試注意事項） |
 | Generate Title | 在標題欄旁建議一個簡潔的 PR 標題（≤ 72 字元，祈使語氣） |
 | AI 服務 | Claude (`claude-sonnet-4-6`) · GPT (`gpt-4o`) — 完全可自訂 |
 | 輸出格式 | **PR Summary**（整體摘要）或 **Per-commit**（逐一說明每個 commit） |
 | 輸出語言 | 16 種語言（EN、繁中、简中、日、한、ES、PT、FR、DE、IT、RU、TH、VI、ID、TR、NL） |
+| 介面語言 | 設定頁面支援全部 16 種語言 |
 | 自訂指令 | 在每次 AI 呼叫前加入自訂 prefix prompt |
-| 模型掃描 | 自動從 Anthropic / OpenAI API 抓取可用模型清單 |
+| 模型掃描 | 自動抓取可用模型；OpenAI 過濾為 chat 類模型（`gpt-*`、`o1*`、`o3*`） |
 | 連線測試 | 一鍵驗證 API 金鑰與模型設定 |
+| Token 顯示切換 | 眼睛圖示可切換 GitHub Token 與 API Key 的顯示/隱藏 |
 | 私有 Repo | 使用具備 `repo` 權限的 GitHub Token 即可支援 |
+| Compare 頁面 | 支援在 `/compare/*` 頁面（開 PR 前）使用 |
 | SPA 導航 | 支援 GitHub Turbo / SPA 頁面切換，無需重新整理 |
 | 深色模式 | 使用 GitHub CSS 變數，自動適應各種主題 |
 
@@ -136,7 +143,7 @@ npm run build
 ### 生成 PR 摘要
 
 1. 開啟一個 GitHub Pull Request。
-2. 點擊留言框（PR 描述欄或任意留言區域）。
+2. 點擊留言框 — PR 描述欄、一般留言區域，或 code review 的 inline comment thread。
 3. 點擊留言工具列中出現的 **Generate Summary** 按鈕。
 4. 稍候幾秒，AI 生成的摘要會自動填入文字框。
 5. 視需要修改後送出。
@@ -157,8 +164,7 @@ npm run build
 npm install          # 安裝相依套件
 npm run dev          # 建置並監聽檔案變更（自動重新建置）
 npm run build        # 正式建置 → 輸出至 dist/
-npm run zip          # 建置並打包 dist/ 為 build/pr-commentor-x.x.x.zip
-npm run zip:only     # 只打包（已建置過時使用，跳過 build 步驟）
+npm run publish:ext  # 打包並發布擴充功能
 ```
 
 > **注意：** `npm run dev` 使用 `vite build --watch` 而非 `vite`（Vite dev server）。`@crxjs/vite-plugin` v2 beta 與 Vite 5 的 dev server 存在相容性問題 — 產生的 `service-worker-loader.js` 會嘗試連線至 `localhost:5173`，但 Chrome Extension 的 service worker 無法正常運作。使用 `build --watch` 可產生正確的輸出，同時保留檔案變更時自動重新建置的功能。每次重新建置後，請至 `chrome://extensions` 重新載入擴充功能以套用變更。

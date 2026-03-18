@@ -32,6 +32,10 @@ PR Commentor injects a **Generate Summary** button into every GitHub pull reques
 - **Model selection with Scan** — type any model name or hit Scan to auto-discover available models from the selected provider's API.
 - **Connection test** — verify your API key and model work before you need them.
 - **Private repo support** — works with both public and private repositories when your GitHub token has the required scopes.
+- **UI language** — the settings page itself supports all 16 languages, so you can configure the extension in your preferred language.
+- **Inline review comments** — Generate Summary works not only in the main PR comment box, but also in inline review comment threads during code review.
+- **Token visibility toggle** — eye icon buttons on the GitHub Token and API Key fields let you show/hide credentials.
+- **Smart model filtering** — Scan filters OpenAI models to chat-capable ones only (`gpt-*`, `o1*`, `o3*`), keeping the list relevant.
 - **Dark mode ready** — uses GitHub's native CSS custom properties; looks correct in all themes.
 - **GitHub SPA navigation** — stays active as you navigate between PRs without refreshing the page.
 
@@ -51,15 +55,18 @@ Your GitHub token and AI API key are stored only in Chrome's encrypted sync stor
 
 | Feature | Detail |
 |---|---|
-| Generate Summary | Inserts a full PR summary (overview + commits + testing notes) into any comment box |
+| Generate Summary | Inserts a full PR summary (overview + commits + testing notes) into any comment box, including inline review comments |
 | Generate Title | Suggests a concise PR title (≤ 72 chars, imperative mood) next to the title field |
 | AI Providers | Claude (`claude-sonnet-4-6`) · GPT (`gpt-4o`) — fully configurable |
 | Output Style | **PR Summary** (overall) or **Per-commit** (explain each commit individually) |
 | Output Language | 16 languages (EN, 繁中, 简中, 日, 한, ES, PT, FR, DE, IT, RU, TH, VI, ID, TR, NL) |
+| UI Language | Settings page available in all 16 supported languages |
 | Custom Instructions | Prefix prompt injected before every AI call |
-| Model Scan | Auto-fetches available models from Anthropic / OpenAI API |
+| Model Scan | Auto-fetches available models; filters OpenAI to chat models (`gpt-*`, `o1*`, `o3*`) |
 | Connection Test | One-click API key + model validation |
+| Token Visibility | Eye icon toggle to show/hide GitHub Token and API Key fields |
 | Private Repos | Supported with a GitHub token with `repo` scope |
+| Compare Pages | Works on `/compare/*` pages before a PR is created |
 | SPA Navigation | Works across GitHub's Turbo/SPA navigation |
 | Dark Mode | Uses GitHub CSS variables — adapts to all themes automatically |
 
@@ -136,7 +143,7 @@ Click **Save settings** when done.
 ### Generate a PR Summary
 
 1. Open a GitHub pull request.
-2. Click anywhere in the comment box (PR description or any comment).
+2. Click anywhere in a comment box — PR description, regular comments, or inline review comment threads.
 3. Click the **Generate Summary** button that appears in the comment toolbar.
 4. Wait a few seconds — the AI-generated summary is inserted into the box.
 5. Edit as needed and submit.
@@ -157,8 +164,7 @@ Works on PR pages (`/pull/*`) and on compare pages (`/compare/*`) before a PR is
 npm install          # Install dependencies
 npm run dev          # Build with watch mode (auto-rebuilds on file changes)
 npm run build        # Production build → dist/
-npm run zip          # Build + package dist/ into build/pr-commentor-x.x.x.zip
-npm run zip:only     # Package dist/ only (skip rebuild)
+npm run publish:ext  # Package and publish extension
 ```
 
 > **Note:** `npm run dev` uses `vite build --watch` instead of `vite` (Vite dev server). The `@crxjs/vite-plugin` v2 beta has compatibility issues with Vite 5's dev server — the generated `service-worker-loader.js` tries to connect to `localhost:5173`, which doesn't work for Chrome Extension service workers. Using `build --watch` produces correct output while still auto-rebuilding on every file change. After each rebuild, reload the extension in `chrome://extensions` to see your changes.
