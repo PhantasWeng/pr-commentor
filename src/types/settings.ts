@@ -42,7 +42,8 @@ export interface ExtensionSettings {
   aiModel: string
   responseLanguage: ResponseLanguage
   outputStyle: OutputStyle
-  prefixPrompt: string
+  titlePrompt: string
+  summaryPrompt: string
   uiLanguage: UILanguage
 }
 
@@ -58,6 +59,7 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   aiModel: DEFAULT_MODEL.claude,
   responseLanguage: 'english',
   outputStyle: 'summary',
-  prefixPrompt: '',
+  titlePrompt: '',
+  summaryPrompt: '',
   uiLanguage: 'english',
 }

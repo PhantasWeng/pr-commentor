@@ -127,8 +127,8 @@
                     <label class="style-option">
                       <input type="radio" name="outputStyle" value="summary" />
                       <span class="style-label">
-                        <span class="style-title" data-i18n="summary-title">PR Summary</span>
-                        <span class="style-desc" data-i18n="summary-desc">Overall summary covering all commits and testing notes</span>
+                        <span class="style-title" data-i18n="summary-title">PR Description</span>
+                        <span class="style-desc" data-i18n="summary-desc">Overall description covering all commits and testing notes</span>
                       </span>
                     </label>
                     <label class="style-option">
@@ -163,11 +163,22 @@
                 </div>
               </div>
               <div class="field">
-                <label for="prefix-prompt" data-i18n="custom-instructions-label">Custom Instructions</label>
+                <label data-i18n="custom-instructions-label">Custom Instructions</label>
                 <p class="hint" data-i18n="custom-instructions-hint">Prepended to every prompt. Enforce conventions, format, or review focus areas.</p>
-                <textarea id="prefix-prompt" name="prefixPrompt" rows="5"
-                  data-i18n-placeholder="custom-instructions-placeholder"
-                  placeholder="e.g. Always flag missing tests. Focus on security implications."></textarea>
+                <div class="subfield-stack">
+                  <div class="field">
+                    <label for="title-prompt" data-i18n="custom-instructions-title-label">For Title</label>
+                    <textarea id="title-prompt" name="titlePrompt" rows="4"
+                      data-i18n-placeholder="custom-instructions-title-placeholder"
+                      placeholder="e.g. Always prefix the title with the Jira ticket ID."></textarea>
+                  </div>
+                  <div class="field">
+                    <label for="summary-prompt" data-i18n="custom-instructions-summary-label">For Description</label>
+                    <textarea id="summary-prompt" name="summaryPrompt" rows="4"
+                      data-i18n-placeholder="custom-instructions-summary-placeholder"
+                      placeholder="e.g. Always flag missing tests. Focus on security implications."></textarea>
+                  </div>
+                </div>
               </div>
             </div>
           </section>

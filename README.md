@@ -2,11 +2,11 @@
 
 [繁體中文](./documents/README.zh-TW.md) | English
 
-> AI-powered PR summaries and titles, generated directly inside GitHub — no copy-pasting required.
+> AI-powered PR descriptions and titles, generated directly inside GitHub — no copy-pasting required.
 
 ![PR Commentor](./documents/pr-commentor.jpg)
 
-PR Commentor injects a **Generate Summary** button into every GitHub pull request comment box and a **Generate Title** button next to the PR title field. One click fetches the full diff and commit history from the GitHub API, sends it to your chosen AI model, and inserts the result straight into the text area — ready to submit.
+PR Commentor injects a **Generate Description** button into every GitHub pull request comment box and a **Generate Title** button next to the PR title field. One click fetches the full diff and commit history from the GitHub API, sends it to your chosen AI model, and inserts the result straight into the text area — ready to submit.
 
 ---
 
@@ -14,26 +14,26 @@ PR Commentor injects a **Generate Summary** button into every GitHub pull reques
 
 ### Detailed Description
 
-**PR Commentor** adds AI-powered "Generate Summary" and "Generate Title" buttons directly into the GitHub pull request UI. Stop writing PR descriptions from scratch — let the AI analyze your commits and diffs and do the first draft for you.
+**PR Commentor** adds AI-powered "Generate Description" and "Generate Title" buttons directly into the GitHub pull request UI. Stop writing PR descriptions from scratch — let the AI analyze your commits and diffs and do the first draft for you.
 
 **How it works**
 
 1. Open any GitHub pull request (or the compare page before opening a PR).
-2. Click **Generate Summary** in the comment toolbar — the extension fetches the PR metadata, all commits, and the full diff from the GitHub API, then sends it to your AI provider.
-3. The generated summary is inserted into the comment box immediately. Edit and submit.
+2. Click **Generate Description** in the comment toolbar — the extension fetches the PR metadata, all commits, and the full diff from the GitHub API, then sends it to your AI provider.
+3. The generated description is inserted into the comment box immediately. Edit and submit.
 4. Click **Generate Title** next to the PR title field to get a concise, imperative-mood title (≤ 72 characters) based on the same data.
 
 **Features**
 
 - **Two AI providers** — choose between Claude (Anthropic) and GPT (OpenAI). Bring your own API key; nothing is stored outside your browser.
-- **Two output styles** — *PR Summary* produces an overall summary with a description, commit list, and testing notes. *Per-commit* explains each commit individually, one by one.
+- **Two output styles** — *PR Description* produces an overall description with a summary, commit list, and testing notes. *Per-commit* explains each commit individually, one by one.
 - **Output language** — 16 languages: English, 繁體中文, 简体中文, 日本語, 한국어, Español, Português, Français, Deutsch, Italiano, Русский, ไทย, Tiếng Việt, Bahasa Indonesia, Türkçe, and Nederlands. Switch at any time in Settings.
-- **Custom instructions** — prepend your own instructions to every prompt (e.g. "Always flag missing tests. Focus on security implications.") to enforce team conventions.
+- **Custom instructions** — two separate fields, one **For Title** and one **For Summary**, each prepended to its own prompt (e.g. "Always flag missing tests. Focus on security implications.") to enforce team conventions.
 - **Model selection with Scan** — type any model name or hit Scan to auto-discover available models from the selected provider's API.
 - **Connection test** — verify your API key and model work before you need them.
 - **Private repo support** — works with both public and private repositories when your GitHub token has the required scopes.
 - **UI language** — the settings page itself supports all 16 languages, so you can configure the extension in your preferred language.
-- **Inline review comments** — Generate Summary works not only in the main PR comment box, but also in inline review comment threads during code review.
+- **Inline review comments** — Generate Description works not only in the main PR comment box, but also in inline review comment threads during code review.
 - **Token visibility toggle** — eye icon buttons on the GitHub Token and API Key fields let you show/hide credentials.
 - **Smart model filtering** — Scan filters OpenAI models to chat-capable ones only (`gpt-*`, `o1*`, `o3*`), keeping the list relevant.
 - **Dark mode ready** — uses GitHub's native CSS custom properties; looks correct in all themes.
@@ -55,13 +55,13 @@ Your GitHub token and AI API key are stored only in Chrome's encrypted sync stor
 
 | Feature | Detail |
 |---|---|
-| Generate Summary | Inserts a full PR summary (overview + commits + testing notes) into any comment box, including inline review comments |
+| Generate Description | Inserts a full PR description (overview + commits + testing notes) into any comment box, including inline review comments |
 | Generate Title | Suggests a concise PR title (≤ 72 chars, imperative mood) next to the title field |
 | AI Providers | Claude (`claude-sonnet-4-6`) · GPT (`gpt-4o`) — fully configurable |
-| Output Style | **PR Summary** (overall) or **Per-commit** (explain each commit individually) |
+| Output Style | **PR Description** (overall) or **Per-commit** (explain each commit individually) |
 | Output Language | 16 languages (EN, 繁中, 简中, 日, 한, ES, PT, FR, DE, IT, RU, TH, VI, ID, TR, NL) |
 | UI Language | Settings page available in all 16 supported languages |
-| Custom Instructions | Prefix prompt injected before every AI call |
+| Custom Instructions | Separate prefix prompts for Generate Title and Generate Description |
 | Model Scan | Auto-fetches available models; filters OpenAI to chat models (`gpt-*`, `o1*`, `o3*`) |
 | Connection Test | One-click API key + model validation |
 | Token Visibility | Eye icon toggle to show/hide GitHub Token and API Key fields |
@@ -128,9 +128,9 @@ Click **Test Connection** to confirm everything is working.
 
 | Setting | Options |
 |---|---|
-| Style | PR Summary · Per-commit |
+| Style | PR Description · Per-commit |
 | Language | 16 languages (EN, 繁中, 简中, 日, 한, ES, PT, FR, DE, IT, RU, TH, VI, ID, TR, NL) |
-| Custom Instructions | Free-text, prepended to every prompt |
+| Custom Instructions | Free-text; **For Title** and **For Summary** are prepended to their respective prompts |
 
 Click **Save settings** when done.
 
@@ -138,13 +138,13 @@ Click **Save settings** when done.
 
 ## Usage
 
-![Generate Title and Generate Summary buttons in the GitHub PR UI](./documents/pr-commentor2.jpg)
+![Generate Title and Generate Description buttons in the GitHub PR UI](./documents/pr-commentor2.jpg)
 
-### Generate a PR Summary
+### Generate a PR Description
 
 1. Open a GitHub pull request.
 2. Click anywhere in a comment box — PR description, regular comments, or inline review comment threads.
-3. Click the **Generate Summary** button that appears in the comment toolbar.
+3. Click the **Generate Description** button that appears in the comment toolbar.
 4. Wait a few seconds — the AI-generated summary is inserted into the box.
 5. Edit as needed and submit.
 

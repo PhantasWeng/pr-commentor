@@ -17,8 +17,8 @@ export function injectButton(toolbar: Element): void {
   const button = document.createElement('button')
   button.type = 'button'
   button.className = 'pr-commentor-btn'
-  button.setAttribute('aria-label', 'Generate PR Summary')
-  button.textContent = 'Generate Summary'
+  button.setAttribute('aria-label', 'Generate PR Description')
+  button.textContent = 'Generate Description'
 
   button.addEventListener('click', () => handleClick(button, textarea))
 
@@ -76,7 +76,7 @@ async function handleClick(button: HTMLButtonElement, textarea: HTMLTextAreaElem
     )
   } finally {
     button.disabled = false
-    button.textContent = 'Generate Summary'
+    button.textContent = 'Generate Description'
     button.classList.remove('pr-commentor-btn--loading')
   }
 }

@@ -119,7 +119,7 @@ async function handleGenerateSummary(payload: {
     throw new Error('Invalid payload: must provide pullNumber or base+head.')
   }
 
-  const prompt = buildPrompt(pr, commits, files, settings.responseLanguage, settings.outputStyle, settings.prefixPrompt, base && head ? { base, head } : undefined)
+  const prompt = buildPrompt(pr, commits, files, settings.responseLanguage, settings.outputStyle, settings.summaryPrompt, base && head ? { base, head } : undefined)
 
   if (settings.aiProvider === 'claude') {
     return callClaude(prompt, settings.aiApiKey, settings.aiModel)
@@ -201,13 +201,13 @@ function buildPrompt(
   files: GitHubFile[],
   language: ResponseLanguage,
   outputStyle: OutputStyle,
-  prefixPrompt: string,
+  summaryPrompt: string,
   branchInfo?: { base: string; head: string }
 ): string {
   const languageInstruction = getLanguageInstruction(language)
 
-  const customInstructions = prefixPrompt
-    ? `## Custom Instructions\n${prefixPrompt}\n\n`
+  const customInstructions = summaryPrompt
+    ? `## Custom Instructions\n${summaryPrompt}\n\n`
     : ''
 
   const prHeader = pr
@@ -326,7 +326,7 @@ async function handleGenerateTitle(payload: GenerateTitlePayload): Promise<strin
     throw new Error('Invalid payload: must provide pullNumber or base+head.')
   }
 
-  const prompt = buildTitlePrompt(commits, files, headBranch, settings.responseLanguage, settings.prefixPrompt)
+  const prompt = buildTitlePrompt(commits, files, headBranch, settings.responseLanguage, settings.titlePrompt)
 
   if (settings.aiProvider === 'claude') {
     return callClaude(prompt, settings.aiApiKey, settings.aiModel, 100)
@@ -340,12 +340,12 @@ function buildTitlePrompt(
   files: GitHubFile[],
   headBranch: string,
   language: ResponseLanguage,
-  prefixPrompt: string
+  titlePrompt: string
 ): string {
   const languageInstruction = getLanguageInstruction(language)
 
-  const customInstructions = prefixPrompt
-    ? `## Custom Instructions\n${prefixPrompt}\n\n`
+  const customInstructions = titlePrompt
+    ? `## Custom Instructions\n${titlePrompt}\n\n`
     : ''
 
   const commitList = commits

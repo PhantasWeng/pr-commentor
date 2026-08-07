@@ -2,11 +2,11 @@
 
 [English](../README.md) | 繁體中文
 
-> AI 自動生成 PR 摘要與標題，直接在 GitHub 頁面內完成，無需複製貼上。
+> AI 自動生成 PR 描述與標題，直接在 GitHub 頁面內完成，無需複製貼上。
 
 ![PR Commentor](./pr-commentor.jpg)
 
-PR Commentor 在每個 GitHub Pull Request 的留言工具列中注入 **Generate Summary（生成摘要）** 按鈕，並在 PR 標題欄位旁注入 **Generate Title（生成標題）** 按鈕。點一下即可透過 GitHub API 抓取完整 diff 與 commit 歷史紀錄，送給 AI 模型後直接將結果填入文字框，準備好可以直接送出。
+PR Commentor 在每個 GitHub Pull Request 的留言工具列中注入 **Generate Description（生成描述）** 按鈕，並在 PR 標題欄位旁注入 **Generate Title（生成標題）** 按鈕。點一下即可透過 GitHub API 抓取完整 diff 與 commit 歷史紀錄，送給 AI 模型後直接將結果填入文字框，準備好可以直接送出。
 
 ---
 
@@ -14,26 +14,26 @@ PR Commentor 在每個 GitHub Pull Request 的留言工具列中注入 **Generat
 
 ### 詳細說明
 
-**PR Commentor** 在 GitHub Pull Request 頁面中直接加入 AI 驅動的「Generate Summary」與「Generate Title」按鈕，讓你不用再從頭手寫 PR 說明，AI 幫你分析 commit 與 diff，快速完成初稿。
+**PR Commentor** 在 GitHub Pull Request 頁面中直接加入 AI 驅動的「Generate Description」與「Generate Title」按鈕，讓你不用再從頭手寫 PR 說明，AI 幫你分析 commit 與 diff，快速完成初稿。
 
 **使用流程**
 
 1. 開啟任意 GitHub Pull Request（或開 PR 前的 compare 頁面）。
-2. 在留言工具列點擊 **Generate Summary** — 擴充功能會透過 GitHub API 抓取 PR 元資料、所有 commit 及完整 diff，再送給你選擇的 AI 服務。
-3. 生成的摘要會立即填入留言框。編輯後直接送出。
+2. 在留言工具列點擊 **Generate Description** — 擴充功能會透過 GitHub API 抓取 PR 元資料、所有 commit 及完整 diff，再送給你選擇的 AI 服務。
+3. 生成的描述會立即填入留言框。編輯後直接送出。
 4. 點擊 PR 標題欄位旁的 **Generate Title**，根據相同資料得到一個簡潔的祈使語氣標題（≤ 72 字元）。
 
 **功能特色**
 
 - **支援兩大 AI 服務** — 可選擇 Claude（Anthropic）或 GPT（OpenAI）。使用自己的 API 金鑰，所有資料不離開瀏覽器。
-- **兩種輸出格式** — *PR Summary* 產生整體摘要（包含描述、commit 清單、測試注意事項）；*Per-commit* 則逐一說明每個 commit 做了什麼。
+- **兩種輸出格式** — *PR Description* 產生整體描述（包含摘要、commit 清單、測試注意事項）；*Per-commit* 則逐一說明每個 commit 做了什麼。
 - **輸出語言** — 支援 16 種語言：English、繁體中文、简体中文、日本語、한국어、Español、Português、Français、Deutsch、Italiano、Русский、ไทย、Tiếng Việt、Bahasa Indonesia、Türkçe、Nederlands，隨時可在設定中切換。
-- **自訂指令** — 在每次 prompt 前加入自訂說明（例如：「請標出缺少測試的地方，並聚焦於資安影響」），強制套用團隊規範。
+- **自訂指令** — 分為 **用於標題** 與 **用於描述** 兩個欄位，各自加在對應的 prompt 前（例如：「請標出缺少測試的地方，並聚焦於資安影響」），強制套用團隊規範。
 - **模型掃描** — 手動輸入模型名稱，或點擊 Scan 從 API 自動列出可用模型。
 - **連線測試** — 一鍵驗證 API 金鑰與模型是否正常運作。
 - **支援私有 repo** — 設定具備 `repo` 權限的 GitHub Token 即可使用私有儲存庫。
 - **介面語言** — 設定頁面本身也支援全部 16 種語言，讓你用自己習慣的語言進行設定。
-- **Inline review comment 支援** — Generate Summary 不僅可用於主留言框，也支援 code review 時的 inline comment thread。
+- **Inline review comment 支援** — Generate Description 不僅可用於主留言框，也支援 code review 時的 inline comment thread。
 - **Token 顯示切換** — GitHub Token 和 API Key 欄位有眼睛圖示，可切換密碼顯示/隱藏。
 - **智慧模型過濾** — Scan 功能會過濾 OpenAI 模型，只顯示 chat 類模型（`gpt-*`、`o1*`、`o3*`），保持清單精簡。
 - **深色模式相容** — 使用 GitHub 原生 CSS 自訂屬性，所有主題下皆顯示正常。
@@ -55,13 +55,13 @@ GitHub Token 與 AI API 金鑰僅儲存於 Chrome 的加密同步儲存空間，
 
 | 功能 | 說明 |
 |---|---|
-| Generate Summary | 在任意留言框（含 inline review comment）插入完整 PR 摘要（概述 + commit + 測試注意事項） |
+| Generate Description | 在任意留言框（含 inline review comment）插入完整 PR 描述（概述 + commit + 測試注意事項） |
 | Generate Title | 在標題欄旁建議一個簡潔的 PR 標題（≤ 72 字元，祈使語氣） |
 | AI 服務 | Claude (`claude-sonnet-4-6`) · GPT (`gpt-4o`) — 完全可自訂 |
-| 輸出格式 | **PR Summary**（整體摘要）或 **Per-commit**（逐一說明每個 commit） |
+| 輸出格式 | **PR Description**（整體描述）或 **Per-commit**（逐一說明每個 commit） |
 | 輸出語言 | 16 種語言（EN、繁中、简中、日、한、ES、PT、FR、DE、IT、RU、TH、VI、ID、TR、NL） |
 | 介面語言 | 設定頁面支援全部 16 種語言 |
-| 自訂指令 | 在每次 AI 呼叫前加入自訂 prefix prompt |
+| 自訂指令 | 產生標題與產生描述各有獨立的 prefix prompt |
 | 模型掃描 | 自動抓取可用模型；OpenAI 過濾為 chat 類模型（`gpt-*`、`o1*`、`o3*`） |
 | 連線測試 | 一鍵驗證 API 金鑰與模型設定 |
 | Token 顯示切換 | 眼睛圖示可切換 GitHub Token 與 API Key 的顯示/隱藏 |
@@ -128,9 +128,9 @@ npm run build
 
 | 設定 | 選項 |
 |---|---|
-| 格式 | PR Summary · Per-commit |
+| 格式 | PR Description · Per-commit |
 | 語言 | 16 種語言（EN、繁中、简中、日、한、ES、PT、FR、DE、IT、RU、TH、VI、ID、TR、NL） |
-| 自訂指令 | 自由輸入文字，會附加在每次 prompt 的開頭 |
+| 自訂指令 | 自由輸入文字，**用於標題** 與 **用於描述** 會分別加在各自 prompt 的開頭 |
 
 完成後點擊 **Save settings** 儲存。
 
@@ -138,14 +138,14 @@ npm run build
 
 ## 使用方式
 
-![GitHub PR 頁面上的 Generate Title 與 Generate Summary 按鈕](./pr-commentor2.jpg)
+![GitHub PR 頁面上的 Generate Title 與 Generate Description 按鈕](./pr-commentor2.jpg)
 
-### 生成 PR 摘要
+### 生成 PR 描述
 
 1. 開啟一個 GitHub Pull Request。
 2. 點擊留言框 — PR 描述欄、一般留言區域，或 code review 的 inline comment thread。
-3. 點擊留言工具列中出現的 **Generate Summary** 按鈕。
-4. 稍候幾秒，AI 生成的摘要會自動填入文字框。
+3. 點擊留言工具列中出現的 **Generate Description** 按鈕。
+4. 稍候幾秒，AI 生成的描述會自動填入文字框。
 5. 視需要修改後送出。
 
 支援 PR 頁面（`/pull/*`）與開 PR 前的 compare 頁面（`/compare/*`）。
