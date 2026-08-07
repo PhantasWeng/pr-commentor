@@ -71,6 +71,22 @@ body {
   display: block;
 }
 
+.brand-version {
+  font-family: 'Geist Mono', ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
+/* Nothing to show outside the extension runtime — collapse rather than render an empty pill. */
+.brand-version:empty {
+  display: none;
+}
+
 .header-right {
   display: flex;
   align-items: center;
@@ -242,10 +258,20 @@ form {
   overflow: hidden;
 }
 
+/* Cards clip their content by default; opt out where a dropdown must escape.
+   The fadeUp animation leaves every card with a transform, so each is its own
+   stacking context — later cards would paint over the dropdown without z-index. */
+.card--overflow {
+  overflow: visible;
+  position: relative;
+  z-index: 20;
+}
+
 .card-header {
   padding: 16px 20px;
   border-bottom: 1px solid var(--border);
   background: #fafafa;
+  border-radius: var(--radius) var(--radius) 0 0;
 }
 
 .card-header h2 {
@@ -547,6 +573,114 @@ select {
 .input-with-btn input {
   flex: 1;
   min-width: 0;
+}
+
+.input-with-btn .combobox {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ── Searchable combobox ─────────────────── */
+
+.combobox {
+  position: relative;
+}
+
+.combobox input {
+  padding-right: 28px;
+}
+
+.combobox-caret {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  width: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color var(--transition), transform var(--transition);
+}
+
+.combobox-caret:hover {
+  color: var(--text-secondary);
+}
+
+.combobox--open .combobox-caret {
+  transform: rotate(180deg);
+}
+
+.combobox-list {
+  position: absolute;
+  top: calc(100% + 5px);
+  left: 0;
+  right: 0;
+  max-height: 232px;
+  overflow-y: auto;
+  padding: 4px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.13);
+  z-index: 30;
+  display: none;
+}
+
+.combobox--open .combobox-list {
+  display: block;
+}
+
+.combobox-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 4px;
+  font-family: 'Geist Mono', ui-monospace, monospace;
+  font-size: 12.5px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.combobox-option-text {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.combobox-option--active {
+  background: var(--accent-bg);
+}
+
+.combobox-option--selected {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.combobox-option--selected::after {
+  content: '✓';
+  font-size: 11px;
+  flex: none;
+}
+
+.combobox-option mark {
+  background: none;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.combobox-empty {
+  padding: 8px 9px;
+  font-size: 12px;
+  color: var(--text-muted);
+  list-style: none;
 }
 
 /* ── Secondary button ────────────────────── */

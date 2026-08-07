@@ -2,6 +2,7 @@ import { ExtensionMessage, MessageResponse, GenerateTitlePayload } from '../type
 import { GitHubPR, GitHubCommit, GitHubFile } from '../types/github'
 import { OutputStyle, ResponseLanguage } from '../types/settings'
 import { getSettings } from '../utils/storage'
+import { postOpenAIChat } from '../utils/openai'
 
 function buildCompareApiUrl(owner: string, repo: string, base: string, head: string): string {
   return `https://api.github.com/repos/${owner}/${repo}/compare/${encodeURIComponent(base)}...${encodeURIComponent(head)}`
@@ -403,29 +404,23 @@ async function callClaude(prompt: string, apiKey: string, model: string, maxToke
 }
 
 async function callOpenAI(prompt: string, apiKey: string, model: string, maxTokens = 4096): Promise<string> {
-  const response = await fetch('https://api.openai.com/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      model,
-      max_tokens: maxTokens,
-      messages: [{ role: 'user', content: prompt }],
-    }),
-  })
+  const { ok, status, text } = await postOpenAIChat({ apiKey, model, prompt, maxTokens })
 
-  if (!response.ok) {
-    const text = await response.text().catch(() => '')
-    throw new Error(`OpenAI API error ${response.status}: ${text}`)
+  if (!ok) {
+    throw new Error(`OpenAI API error ${status}: ${text}`)
   }
 
-  const data = (await response.json()) as {
-    choices: Array<{ message: { content: string } }>
+  const data = JSON.parse(text) as {
+    choices: Array<{ message: { content: string }; finish_reason?: string }>
   }
 
-  const content = data.choices[0]?.message?.content
-  if (!content) throw new Error('No content in OpenAI response')
+  const choice = data.choices[0]
+  const content = choice?.message?.content
+  if (!content) {
+    if (choice?.finish_reason === 'length') {
+      throw new Error(`Model ${model} hit the token limit before producing any output. Try a different model.`)
+    }
+    throw new Error('No content in OpenAI response')
+  }
   return content
 }

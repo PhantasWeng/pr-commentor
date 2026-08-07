@@ -13,6 +13,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   split into **For Title** and **For Description**, each prepended only to its own prompt. Title
   generation and description generation no longer have to share one set of instructions.
   Both fields are available in all 16 UI languages.
+- **Searchable model dropdown.** The Model field is now a real combobox: click or press ↓ to
+  browse every known model, type to filter with the matched text highlighted, and use ↑/↓/Enter
+  to pick one. Any model name can still be typed in by hand — nothing in the list is enforced.
+- **Automatic model scan.** Models are fetched when Settings opens with an API key present, when
+  the API key changes, and when the provider is switched. Each provider+key pair is fetched only
+  once per session, and an automatic scan that fails stays silent — only the Scan button reports
+  errors.
+- **Extension version in Settings.** The version from `manifest.json` is shown next to the
+  product name in the page header.
+
+### Fixed
+
+- **GPT-5 and o-series models no longer fail with an unsupported-parameter error.** Those models
+  reject `max_tokens` and require `max_completion_tokens`. The parameter is now chosen from the
+  model name, and if the API rejects the choice the request is retried once with the other
+  parameter — so model names that do not exist yet keep working. Requests using
+  `max_completion_tokens` also reserve extra budget for reasoning tokens, which are billed
+  against that limit before any visible output is produced.
+- Model scanning no longer drops `o4`-and-later reasoning models from the OpenAI list.
 
 ### Changed
 
@@ -20,6 +39,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Description**, the output style option reads **PR Description**, and the extension description
   in `manifest.json` was updated to match. Translations updated for all 16 UI languages.
 - Custom instruction fields are stacked vertically in Settings rather than placed side by side.
+- `npm run build` now runs `tsc --noEmit` first, so type errors block the build and the publish
+  script. A standalone `npm run typecheck` is available for checking without building.
 
 ### Migration
 

@@ -1,4 +1,5 @@
 import { getSettings, saveSettings } from '../utils/storage'
+import { postOpenAIChat, openAIErrorMessage } from '../utils/openai'
 import { ExtensionSettings, AIProvider, ResponseLanguage, OutputStyle, UILanguage, DEFAULT_MODEL } from '../types/settings'
 import './options.css'
 
@@ -40,6 +41,7 @@ const EN_TRANSLATIONS = {
   'scan-no-key': 'Enter an API key first',
   'scan-success': '{n} models found',
   'scan-error': 'Failed to fetch models',
+  'model-no-match': 'No match — press Enter to use it as a custom model',
 } as const
 
 type TranslationKey = keyof typeof EN_TRANSLATIONS
@@ -101,6 +103,7 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-no-key': '請先填入 API 金鑰',
     'scan-success': '找到 {n} 個模型',
     'scan-error': '無法取得模型列表',
+    'model-no-match': '找不到相符的模型 — 按 Enter 直接使用自訂名稱',
   },
   'simplified-chinese': {
     'page-title': '设置',
@@ -138,6 +141,7 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-no-key': '请先输入 API 密钥',
     'scan-success': '找到 {n} 个模型',
     'scan-error': '获取模型列表失败',
+    'model-no-match': '找不到匹配的模型 — 按 Enter 直接使用自定义名称',
   },
   japanese: {
     'page-title': '設定',
@@ -175,6 +179,7 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-no-key': '先に API キーを入力してください',
     'scan-success': '{n} 件のモデルを検出',
     'scan-error': 'モデルの取得に失敗しました',
+    'model-no-match': '一致するモデルなし — Enter でカスタム名として使用',
   },
   korean: {
     'page-title': '설정',
@@ -212,6 +217,7 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-no-key': '먼저 API 키를 입력하세요',
     'scan-success': '{n}개 모델을 찾았습니다',
     'scan-error': '모델 목록을 가져오지 못했습니다',
+    'model-no-match': '일치하는 모델 없음 — Enter를 눌러 사용자 지정 이름으로 사용',
   },
   spanish: {
     'page-title': 'Configuración',
@@ -249,6 +255,7 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-no-key': 'Primero ingresa una clave API',
     'scan-success': '{n} modelos encontrados',
     'scan-error': 'No se pudieron obtener los modelos',
+    'model-no-match': 'Sin coincidencias — pulsa Enter para usarlo como modelo personalizado',
   },
   portuguese: {
     'page-title': 'Configurações',
@@ -286,6 +293,7 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-no-key': 'Digite uma chave de API primeiro',
     'scan-success': '{n} modelos encontrados',
     'scan-error': 'Falha ao buscar modelos',
+    'model-no-match': 'Sem correspondência — pressione Enter para usar como modelo personalizado',
   },
   french: {
     'page-title': 'Paramètres',
@@ -323,6 +331,7 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-no-key': 'Saisissez d’abord une clé API',
     'scan-success': '{n} modèles trouvés',
     'scan-error': 'Impossible de récupérer les modèles',
+    'model-no-match': 'Aucun résultat — appuyez sur Entrée pour l’utiliser comme modèle personnalisé',
   },
   german: {
     'page-title': 'Einstellungen',
@@ -360,6 +369,7 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-no-key': 'Bitte zuerst API-Schlüssel eingeben',
     'scan-success': '{n} Modelle gefunden',
     'scan-error': 'Modelle konnten nicht geladen werden',
+    'model-no-match': 'Keine Treffer — mit Enter als eigenes Modell verwenden',
   },
   italian: {
     'page-title': 'Impostazioni',
@@ -397,6 +407,7 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-no-key': 'Inserisci prima una chiave API',
     'scan-success': '{n} modelli trovati',
     'scan-error': 'Impossibile recuperare i modelli',
+    'model-no-match': 'Nessun risultato — premi Invio per usarlo come modello personalizzato',
   },
   russian: {
     'page-title': 'Настройки',
@@ -434,6 +445,7 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-no-key': 'Сначала введите API-ключ',
     'scan-success': 'Найдено моделей: {n}',
     'scan-error': 'Не удалось получить список моделей',
+    'model-no-match': 'Совпадений нет — нажмите Enter, чтобы использовать своё название',
   },
   thai: {
     'page-title': 'การตั้งค่า',
@@ -471,6 +483,7 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-no-key': 'กรอกคีย์ API ก่อน',
     'scan-success': 'พบโมเดล {n} รายการ',
     'scan-error': 'ไม่สามารถดึงรายการโมเดลได้',
+    'model-no-match': 'ไม่พบรุ่นที่ตรงกัน — กด Enter เพื่อใช้ชื่อที่กำหนดเอง',
   },
   vietnamese: {
     'page-title': 'Cài đặt',
@@ -508,6 +521,7 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-no-key': 'Hãy nhập API key trước',
     'scan-success': 'Tìm thấy {n} mô hình',
     'scan-error': 'Không thể lấy danh sách mô hình',
+    'model-no-match': 'Không có kết quả — nhấn Enter để dùng làm mô hình tùy chỉnh',
   },
   indonesian: {
     'page-title': 'Pengaturan',
@@ -545,6 +559,7 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-no-key': 'Masukkan API key terlebih dahulu',
     'scan-success': 'Ditemukan {n} model',
     'scan-error': 'Gagal mengambil daftar model',
+    'model-no-match': 'Tidak ada yang cocok — tekan Enter untuk memakainya sebagai model kustom',
   },
   turkish: {
     'page-title': 'Ayarlar',
@@ -582,6 +597,7 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-no-key': 'Önce bir API anahtarı girin',
     'scan-success': '{n} model bulundu',
     'scan-error': 'Model listesi alınamadı',
+    'model-no-match': 'Eşleşme yok — özel model olarak kullanmak için Enter’a basın',
   },
   dutch: {
     'page-title': 'Instellingen',
@@ -619,6 +635,7 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-no-key': 'Voer eerst een API-sleutel in',
     'scan-success': '{n} modellen gevonden',
     'scan-error': 'Modellen ophalen mislukt',
+    'model-no-match': 'Geen resultaten — druk op Enter om het als eigen model te gebruiken',
   },
 }
 
@@ -628,14 +645,15 @@ function applyTranslations(lang: UILanguage): void {
   currentUILang = lang
   const t = TRANSLATIONS[lang] ?? TRANSLATIONS.english
 
+  // The attribute is an untyped string, so the lookup may still miss — hence the guard.
   document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
-    const key = el.getAttribute('data-i18n')!
-    if (t[key] !== undefined) el.textContent = t[key]
+    const text = t[el.getAttribute('data-i18n') as TranslationKey]
+    if (text !== undefined) el.textContent = text
   })
 
   document.querySelectorAll<HTMLElement>('[data-i18n-placeholder]').forEach((el) => {
-    const key = el.getAttribute('data-i18n-placeholder')!
-    if (t[key] !== undefined) (el as HTMLInputElement | HTMLTextAreaElement).placeholder = t[key]
+    const text = t[el.getAttribute('data-i18n-placeholder') as TranslationKey]
+    if (text !== undefined) (el as HTMLInputElement | HTMLTextAreaElement).placeholder = text
   })
 
   const selected = UI_LANGUAGE_OPTIONS.find((item) => item.value === lang) ?? UI_LANGUAGE_OPTIONS[0]
@@ -680,7 +698,11 @@ const saveBtn = document.getElementById('save-btn') as HTMLButtonElement
 const statusMsg = document.getElementById('status-msg') as HTMLSpanElement
 const modelInput = document.getElementById('ai-model') as HTMLInputElement
 const modelHint = document.getElementById('model-hint') as HTMLParagraphElement
-const modelSuggestions = document.getElementById('model-suggestions') as HTMLDataListElement
+const apiKeyInput = document.getElementById('ai-api-key') as HTMLInputElement
+const brandVersion = document.getElementById('brand-version') as HTMLSpanElement
+const modelCombobox = document.getElementById('model-combobox') as HTMLDivElement
+const modelListbox = document.getElementById('model-listbox') as HTMLUListElement
+const modelCaret = document.getElementById('model-caret') as HTMLButtonElement
 const uiLangButton = document.getElementById('ui-lang-button') as HTMLButtonElement
 const uiLangPanel = document.getElementById('ui-lang-panel') as HTMLDivElement
 const uiLangValue = document.getElementById('ui-lang-value') as HTMLSpanElement
@@ -694,12 +716,166 @@ const MODEL_OPTIONS: Record<AIProvider, string[]> = {
   openai: ['gpt-4o', 'gpt-4o-mini'],
 }
 
+// ── Model combobox ────────────────────────────────────────
+
+/** Models returned by the last scan, kept per provider so switching back keeps them. */
+const scannedModels: Partial<Record<AIProvider, string[]>> = {}
+
+let comboboxOptions: string[] = []
+let visibleOptions: string[] = []
+let activeIndex = -1
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
+}
+
+function highlightMatch(model: string, query: string): string {
+  const at = query ? model.toLowerCase().indexOf(query) : -1
+  if (at === -1) return escapeHtml(model)
+  return (
+    escapeHtml(model.slice(0, at)) +
+    `<mark>${escapeHtml(model.slice(at, at + query.length))}</mark>` +
+    escapeHtml(model.slice(at + query.length))
+  )
+}
+
+function renderModelOptions(query: string): void {
+  const q = query.trim().toLowerCase()
+  visibleOptions = q ? comboboxOptions.filter((m) => m.toLowerCase().includes(q)) : [...comboboxOptions]
+
+  if (visibleOptions.length === 0) {
+    activeIndex = -1
+    modelListbox.innerHTML = `<li class="combobox-empty">${escapeHtml(TRANSLATIONS[currentUILang]['model-no-match'])}</li>`
+    return
+  }
+
+  const selected = modelInput.value.trim()
+  modelListbox.innerHTML = visibleOptions
+    .map((model, i) => {
+      const isSelected = model === selected
+      return `<li class="combobox-option${isSelected ? ' combobox-option--selected' : ''}" role="option" id="model-option-${i}" aria-selected="${isSelected}" data-value="${escapeHtml(model)}"><span class="combobox-option-text">${highlightMatch(model, q)}</span></li>`
+    })
+    .join('')
+
+  if (activeIndex >= visibleOptions.length) activeIndex = visibleOptions.length - 1
+  syncActiveOption()
+}
+
+function syncActiveOption(): void {
+  const items = [...modelListbox.querySelectorAll<HTMLLIElement>('.combobox-option')]
+  items.forEach((item, i) => item.classList.toggle('combobox-option--active', i === activeIndex))
+
+  const active = items[activeIndex]
+  if (active) {
+    modelInput.setAttribute('aria-activedescendant', active.id)
+    active.scrollIntoView({ block: 'nearest' })
+  } else {
+    modelInput.removeAttribute('aria-activedescendant')
+  }
+}
+
+/** `filter` shows only options matching what is typed; otherwise the whole list opens. */
+function openModelList(filter: boolean): void {
+  activeIndex = -1
+  renderModelOptions(filter ? modelInput.value : '')
+  modelCombobox.classList.add('combobox--open')
+  modelInput.setAttribute('aria-expanded', 'true')
+}
+
+function closeModelList(): void {
+  activeIndex = -1
+  modelCombobox.classList.remove('combobox--open')
+  modelInput.setAttribute('aria-expanded', 'false')
+  modelInput.removeAttribute('aria-activedescendant')
+}
+
+function isModelListOpen(): boolean {
+  return modelCombobox.classList.contains('combobox--open')
+}
+
+function moveActiveOption(step: number): void {
+  if (visibleOptions.length === 0) return
+  activeIndex = (activeIndex + step + visibleOptions.length) % visibleOptions.length
+  syncActiveOption()
+}
+
+function selectModel(model: string): void {
+  modelInput.value = model
+  closeModelList()
+  modelInput.focus()
+}
+
+modelInput.addEventListener('input', () => openModelList(true))
+
+modelInput.addEventListener('mousedown', () => {
+  if (!isModelListOpen()) openModelList(false)
+})
+
+modelInput.addEventListener('keydown', (e) => {
+  switch (e.key) {
+    case 'ArrowDown':
+    case 'ArrowUp':
+      e.preventDefault()
+      if (!isModelListOpen()) {
+        openModelList(false)
+        moveActiveOption(e.key === 'ArrowDown' ? 0 : -1)
+      } else {
+        moveActiveOption(e.key === 'ArrowDown' ? 1 : -1)
+      }
+      break
+    case 'Enter':
+      if (!isModelListOpen()) break
+      // Never let Enter submit the form while the list is open; a typed model
+      // that matches nothing is still valid, so only commit an active option.
+      e.preventDefault()
+      if (activeIndex >= 0) selectModel(visibleOptions[activeIndex])
+      else closeModelList()
+      break
+    case 'Escape':
+      if (isModelListOpen()) {
+        e.preventDefault()
+        e.stopPropagation()
+        closeModelList()
+      }
+      break
+    case 'Tab':
+      closeModelList()
+      break
+  }
+})
+
+// mousedown would blur the input before click lands, so keep focus here.
+modelListbox.addEventListener('mousedown', (e) => e.preventDefault())
+
+modelListbox.addEventListener('click', (e) => {
+  const option = (e.target as HTMLElement).closest<HTMLLIElement>('.combobox-option')
+  if (option?.dataset.value) selectModel(option.dataset.value)
+})
+
+modelCaret.addEventListener('click', () => {
+  if (isModelListOpen()) closeModelList()
+  else openModelList(false)
+})
+
+document.addEventListener('click', (e) => {
+  if (!modelCombobox.contains(e.target as Node)) closeModelList()
+})
+
 // ── Model field ───────────────────────────────────────────
 
+function getCurrentProvider(): AIProvider {
+  const checked = [...form.querySelectorAll<HTMLInputElement>('input[name="aiProvider"]')].find((r) => r.checked)
+  return (checked?.value ?? 'claude') as AIProvider
+}
+
+function setComboboxOptions(provider: AIProvider): void {
+  comboboxOptions = [...new Set([...MODEL_OPTIONS[provider], ...(scannedModels[provider] ?? [])])]
+  if (isModelListOpen()) renderModelOptions(modelInput.value)
+}
+
 function updateModelField(provider: AIProvider, currentModel?: string): void {
-  modelSuggestions.innerHTML = MODEL_OPTIONS[provider]
-    .map((m) => `<option value="${m}">`)
-    .join('')
+  setComboboxOptions(provider)
+  closeModelList()
 
   modelHint.textContent = `Default: ${DEFAULT_MODEL[provider]}`
 
@@ -807,7 +983,10 @@ document.addEventListener('keydown', (e) => {
 // ── Provider change ───────────────────────────────────────
 
 form.querySelectorAll<HTMLInputElement>('input[name="aiProvider"]').forEach((radio) => {
-  radio.addEventListener('change', () => updateModelField(radio.value as AIProvider))
+  radio.addEventListener('change', () => {
+    updateModelField(radio.value as AIProvider)
+    scheduleAutoScan(0)
+  })
 })
 
 // ── Save ──────────────────────────────────────────────────
@@ -858,9 +1037,9 @@ function showTestResult(key: 'test-conn-success' | 'test-conn-no-key', isError =
 
 testConnBtn.addEventListener('click', async () => {
   const t = TRANSLATIONS[currentUILang]
-  const apiKey = (form.elements.namedItem('aiApiKey') as HTMLInputElement).value.trim()
-  const provider = ([...form.querySelectorAll<HTMLInputElement>('input[name="aiProvider"]')].find((r) => r.checked)?.value ?? 'claude') as AIProvider
-  const model = (form.elements.namedItem('aiModel') as HTMLInputElement).value.trim() || DEFAULT_MODEL[provider]
+  const apiKey = apiKeyInput.value.trim()
+  const provider = getCurrentProvider()
+  const model = modelInput.value.trim() || DEFAULT_MODEL[provider]
 
   if (!apiKey) {
     showTestResult('test-conn-no-key', true)
@@ -891,21 +1070,15 @@ testConnBtn.addEventListener('click', async () => {
         throw new Error(err?.error?.message ?? `HTTP ${res.status}`)
       }
     } else {
-      const res = await fetch('https://api.openai.com/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${apiKey}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          model,
-          max_tokens: 1,
-          messages: [{ role: 'user', content: 'hi' }],
-        }),
+      const res = await postOpenAIChat({
+        apiKey,
+        model,
+        prompt: 'hi',
+        maxTokens: 16,
+        reasoningHeadroom: false,
       })
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}))
-        throw new Error(err?.error?.message ?? `HTTP ${res.status}`)
+        throw new Error(openAIErrorMessage(res.text, res.status))
       }
     }
     showTestResult('test-conn-success', false)
@@ -919,69 +1092,124 @@ testConnBtn.addEventListener('click', async () => {
 
 // ── Scan models ───────────────────────────────────────────
 
-scanModelsBtn.addEventListener('click', async () => {
+async function fetchModelIds(provider: AIProvider, apiKey: string): Promise<string[]> {
+  if (provider === 'claude') {
+    const res = await fetch('https://api.anthropic.com/v1/models', {
+      headers: {
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+      },
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      throw new Error(err?.error?.message ?? `HTTP ${res.status}`)
+    }
+    const data = await res.json() as { data: { id: string }[] }
+    return data.data.map((m) => m.id)
+  }
+
+  const res = await fetch('https://api.openai.com/v1/models', {
+    headers: { Authorization: `Bearer ${apiKey}` },
+  })
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}))
+    throw new Error(err?.error?.message ?? `HTTP ${res.status}`)
+  }
+  const data = await res.json() as { data: { id: string }[] }
+  // Filter to only chat-capable models
+  return data.data
+    .map((m) => m.id)
+    .filter((id) => id.startsWith('gpt-') || /^o\d/.test(id))
+    .sort()
+}
+
+/** Bumped per scan so a slow response cannot overwrite a newer one. */
+let scanRun = 0
+
+async function scanModels(provider: AIProvider, apiKey: string, silent: boolean): Promise<void> {
   const t = TRANSLATIONS[currentUILang]
-  const apiKey = (form.elements.namedItem('aiApiKey') as HTMLInputElement).value.trim()
-  const provider = ([...form.querySelectorAll<HTMLInputElement>('input[name="aiProvider"]')].find((r) => r.checked)?.value ?? 'claude') as AIProvider
 
   if (!apiKey) {
-    scanResult.textContent = t['scan-no-key']
-    scanResult.style.color = 'var(--error)'
+    if (!silent) {
+      scanResult.textContent = t['scan-no-key']
+      scanResult.style.color = 'var(--error)'
+    }
     return
   }
 
+  const run = ++scanRun
   scanModelsBtn.disabled = true
   scanModelsBtn.classList.add('scanning')
   scanResult.textContent = ''
   scanResult.style.color = ''
 
   try {
-    let modelIds: string[] = []
+    const modelIds = await fetchModelIds(provider, apiKey)
+    if (run !== scanRun) return
 
-    if (provider === 'claude') {
-      const res = await fetch('https://api.anthropic.com/v1/models', {
-        headers: {
-          'x-api-key': apiKey,
-          'anthropic-version': '2023-06-01',
-        },
-      })
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}))
-        throw new Error(err?.error?.message ?? `HTTP ${res.status}`)
-      }
-      const data = await res.json() as { data: { id: string }[] }
-      modelIds = data.data.map((m) => m.id)
-    } else {
-      const res = await fetch('https://api.openai.com/v1/models', {
-        headers: { Authorization: `Bearer ${apiKey}` },
-      })
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}))
-        throw new Error(err?.error?.message ?? `HTTP ${res.status}`)
-      }
-      const data = await res.json() as { data: { id: string }[] }
-      // Filter to only chat-capable models
-      modelIds = data.data
-        .map((m) => m.id)
-        .filter((id) => id.startsWith('gpt-') || id.startsWith('o1') || id.startsWith('o3'))
-        .sort()
-    }
-
-    // Update datalist
-    modelSuggestions.innerHTML = modelIds.map((id) => `<option value="${id}">`).join('')
+    scannedModels[provider] = modelIds
+    setComboboxOptions(provider)
 
     scanResult.textContent = t['scan-success'].replace('{n}', String(modelIds.length))
     scanResult.style.color = 'var(--success)'
   } catch (err) {
-    const msg = err instanceof Error ? err.message : t['scan-error']
-    scanResult.textContent = msg
+    // An automatic scan runs without being asked for — a half-typed or wrong
+    // key should not paint the page red. The Scan button still reports errors.
+    if (run !== scanRun || silent) return
+    scanResult.textContent = err instanceof Error ? err.message : t['scan-error']
     scanResult.style.color = 'var(--error)'
   } finally {
-    scanModelsBtn.disabled = false
-    scanModelsBtn.classList.remove('scanning')
+    if (run === scanRun) {
+      scanModelsBtn.disabled = false
+      scanModelsBtn.classList.remove('scanning')
+    }
   }
+}
+
+// ── Automatic scan ────────────────────────────────────────
+
+/** Shortest plausible key — avoids firing a request on every keystroke of a paste-in-progress. */
+const MIN_API_KEY_LENGTH = 20
+
+/** provider+key pairs already attempted, so toggling back and forth refetches nothing. */
+const autoScanned = new Set<string>()
+let autoScanTimer: number | undefined
+
+function autoScanModels(): void {
+  const provider = getCurrentProvider()
+  const apiKey = apiKeyInput.value.trim()
+  if (apiKey.length < MIN_API_KEY_LENGTH) return
+
+  const pair = `${provider}:${apiKey}`
+  if (autoScanned.has(pair)) return
+  autoScanned.add(pair)
+
+  void scanModels(provider, apiKey, true)
+}
+
+function scheduleAutoScan(delay = 700): void {
+  clearTimeout(autoScanTimer)
+  autoScanTimer = window.setTimeout(autoScanModels, delay)
+}
+
+apiKeyInput.addEventListener('input', () => scheduleAutoScan())
+
+scanModelsBtn.addEventListener('click', () => {
+  const provider = getCurrentProvider()
+  const apiKey = apiKeyInput.value.trim()
+  autoScanned.add(`${provider}:${apiKey}`)
+  void scanModels(provider, apiKey, false)
 })
 
+// ── Version badge ─────────────────────────────────────────
+
+function showVersion(): void {
+  // Absent when the page is opened outside the extension (e.g. a local build preview).
+  const version = chrome.runtime?.getManifest?.().version
+  if (version) brandVersion.textContent = `v${version}`
+}
+
 renderUILanguageOptions()
-loadSettings()
+showVersion()
+loadSettings().then(() => autoScanModels())
 initRevealButtons()
