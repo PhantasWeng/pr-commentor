@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, mkdirSync } from 'fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'fs';
 import { execSync } from 'child_process';
 import { createInterface } from 'readline';
 
@@ -32,10 +32,14 @@ console.log(`\nVersion updated: ${currentVersion} → ${newVersion}`);
 console.log('Building...');
 execSync('npm run build', { stdio: 'inherit' });
 
-// Zip into releases/
+// Zip into releases/. Source maps and build metadata are not shipped, and zip
+// updates an existing archive in place — so remove it first or stale hashed
+// assets from an earlier build of the same version stay inside.
 mkdirSync('releases', { recursive: true });
 const zipName = `pr-commentor-${newVersion}.zip`;
-execSync(`cd dist && zip -r ../releases/${zipName} .`, { stdio: 'inherit' });
+rmSync(`releases/${zipName}`, { force: true });
+const exclude = ["'.DS_Store'", "'*/.DS_Store'", "'.vite/*'", "'*.map'"].join(' ');
+execSync(`cd dist && zip -r ../releases/${zipName} . -x ${exclude}`, { stdio: 'inherit' });
 
 console.log(`\nDone! releases/${zipName}`);
 rl.close();
