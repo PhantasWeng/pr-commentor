@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "PR Commentor",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Generate AI-powered PR descriptions directly in GitHub comment boxes.",
   "icons": {
     "16": "icons/icon16.png",

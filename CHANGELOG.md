@@ -5,6 +5,20 @@ All notable changes to PR Commentor are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.1] — 2026-09-29
+
+### Fixed
+
+- **Compare pages opened from a branch's "Compare & pull request" link now work.** URLs of the
+  form `/compare/{branch}` (no `base...`) diff against the repository's default branch; they
+  were rejected with "Could not parse GitHub URL". The default branch is now looked up from the
+  GitHub API when the URL names only the head.
+
+### Changed
+
+- The release package shrank from 817 KB to 68 KB: source maps, build metadata and an unused
+  full-size icon are no longer shipped.
+
 ## [1.2.0] — 2026-08-07
 
 ### Added
@@ -81,6 +95,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Compare URL parsing and content script match patterns.
 
+[1.2.1]: https://github.com/PhantasWeng/pr-commentor/releases
 [1.2.0]: https://github.com/PhantasWeng/pr-commentor/releases
 [1.1.0]: https://github.com/PhantasWeng/pr-commentor/releases
 [1.0.1]: https://github.com/PhantasWeng/pr-commentor/releases
