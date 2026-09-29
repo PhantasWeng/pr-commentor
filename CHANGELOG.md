@@ -5,6 +5,40 @@ All notable changes to PR Commentor are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] — 2026-09-29
+
+### Added
+
+- **Google Gemini provider.** Gemini joins Claude and GPT, using Google's native `generateContent`
+  API. Thinking models (Gemini 2.5 and later) get extra output budget so their thinking tokens do
+  not crowd out the answer.
+- **One API key per provider.** Claude, OpenAI and Gemini each keep their own key and model, so
+  switching providers no longer overwrites a key. The provider list shows which ones have a key
+  and which one is active; **Use this provider** switches the one the GitHub buttons use.
+  Settings from earlier versions are migrated automatically.
+- **Fast / Balanced / Best shortcuts.** One click picks the newest available model in that tier
+  for the selected provider.
+- **Grouped model list.** Models are grouped by generation, newest first, with tier and reasoning
+  tags. Dated snapshots are folded behind a toggle, and typing searches all of them.
+- **Compatibility warnings.** The settings page warns when the chosen model cannot generate text
+  here, or is not in the model list for the current key (for example a retired model).
+
+### Changed
+
+- **Requests adapt to each model generation.** Claude models that think by default (generation 5)
+  get room for thinking tokens, and titles are generated at low effort on models that support it.
+  Claude Opus 5 / 5.5, Sonnet 5.5 and Fable 5 / 5.1 opt into server-side refusal fallbacks.
+  GPT-5 and o-series titles use low reasoning effort. When a model rejects a parameter, the request
+  is retried without it and the result is remembered on this machine for the next request.
+- **Model scans leave out unusable models.** OpenAI audio, image, embedding, realtime, TTS,
+  Codex and `-pro` (Responses API only) models no longer appear; Gemini scans keep only models
+  that support `generateContent`. Claude scans record each model's published effort support and
+  output limit.
+- **Clearer errors.** A retired or unknown model, a safety refusal, and a response cut off by the
+  token limit each produce a specific message instead of a raw API error.
+- Default models updated: `claude-sonnet-5-5`, `gpt-5-mini`, `gemini-2.5-flash`. Saved model
+  choices are kept.
+
 ## [1.2.1] — 2026-09-29
 
 ### Fixed
@@ -95,6 +129,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Compare URL parsing and content script match patterns.
 
+[1.3.0]: https://github.com/PhantasWeng/pr-commentor/releases
 [1.2.1]: https://github.com/PhantasWeng/pr-commentor/releases
 [1.2.0]: https://github.com/PhantasWeng/pr-commentor/releases
 [1.1.0]: https://github.com/PhantasWeng/pr-commentor/releases
