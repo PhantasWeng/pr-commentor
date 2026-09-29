@@ -8,6 +8,14 @@ function buildCompareApiUrl(owner: string, repo: string, base: string, head: str
   return `https://api.github.com/repos/${owner}/${repo}/compare/${encodeURIComponent(base)}...${encodeURIComponent(head)}`
 }
 
+async function resolveCompareBase(owner: string, repo: string, base: string | undefined, headers: HeadersInit): Promise<string> {
+  if (base) return base
+  const response = await fetch(`https://api.github.com/repos/${owner}/${repo}`, { headers })
+  await throwIfNotOk(response)
+  const data = (await response.json()) as { default_branch: string }
+  return data.default_branch
+}
+
 function getLanguageInstruction(language: ResponseLanguage): string {
   switch (language) {
     case 'traditional-chinese':
@@ -88,7 +96,8 @@ async function handleGenerateSummary(payload: {
     throw new Error('AI API key not configured. Please open the extension settings.')
   }
 
-  const { owner, repo, pullNumber, base, head } = payload
+  const { owner, repo, pullNumber, head } = payload
+  let { base } = payload
   const headers = {
     Authorization: `Bearer ${settings.githubToken}`,
     Accept: 'application/vnd.github+json',
@@ -107,7 +116,8 @@ async function handleGenerateSummary(payload: {
       fetchAllCommits(baseUrl, headers),
       fetchAllFiles(baseUrl, headers),
     ])
-  } else if (base !== undefined && head !== undefined) {
+  } else if (head !== undefined) {
+    base = await resolveCompareBase(owner, repo, base, headers)
     const compareUrl = buildCompareApiUrl(owner, repo, base, head)
     console.log('[PR Commentor] Fetching compare:', compareUrl)
     const response = await fetch(compareUrl, { headers })
@@ -117,7 +127,7 @@ async function handleGenerateSummary(payload: {
     commits = data.commits
     files = data.files ?? []
   } else {
-    throw new Error('Invalid payload: must provide pullNumber or base+head.')
+    throw new Error('Invalid payload: must provide pullNumber or head.')
   }
 
   const prompt = buildPrompt(pr, commits, files, settings.responseLanguage, settings.outputStyle, settings.summaryPrompt, base && head ? { base, head } : undefined)
@@ -315,8 +325,9 @@ async function handleGenerateTitle(payload: GenerateTitlePayload): Promise<strin
     commits = fetchedCommits
     files = fetchedFiles
     headBranch = pr.head.ref
-  } else if (base !== undefined && head !== undefined) {
-    const compareUrl = buildCompareApiUrl(owner, repo, base, head)
+  } else if (head !== undefined) {
+    const resolvedBase = await resolveCompareBase(owner, repo, base, headers)
+    const compareUrl = buildCompareApiUrl(owner, repo, resolvedBase, head)
     const response = await fetch(compareUrl, { headers })
     await throwIfNotOk(response)
     const data = (await response.json()) as { commits: GitHubCommit[]; files?: GitHubFile[] }
@@ -324,7 +335,7 @@ async function handleGenerateTitle(payload: GenerateTitlePayload): Promise<strin
     files = data.files ?? []
     headBranch = head
   } else {
-    throw new Error('Invalid payload: must provide pullNumber or base+head.')
+    throw new Error('Invalid payload: must provide pullNumber or head.')
   }
 
   const prompt = buildTitlePrompt(commits, files, headBranch, settings.responseLanguage, settings.titlePrompt)

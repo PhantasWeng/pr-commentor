@@ -19,7 +19,7 @@ export function parsePRUrl(url: string): PRInfo | null {
 export interface CompareInfo {
   owner: string
   repo: string
-  base: string
+  base?: string  // undefined for /compare/{head}, which GitHub diffs against the default branch
   head: string
 }
 
@@ -33,7 +33,10 @@ export function parseCompareUrl(url: string): CompareInfo | null {
 
     const compareSpec = m[3]
     const sep = compareSpec.indexOf('...')
-    if (sep === -1) return null
+    if (sep === -1) {
+      const head = decodeURIComponent(compareSpec)
+      return head ? { owner: m[1], repo: m[2], head } : null
+    }
 
     const base = decodeURIComponent(compareSpec.slice(0, sep))
     const head = decodeURIComponent(compareSpec.slice(sep + 3))
