@@ -1,8 +1,9 @@
 import { ExtensionMessage, MessageResponse, GenerateTitlePayload } from '../types/messages'
 import { GitHubPR, GitHubCommit, GitHubFile } from '../types/github'
-import { OutputStyle, ResponseLanguage } from '../types/settings'
+import { ExtensionSettings, OutputStyle, ResponseLanguage, DEFAULT_MODEL } from '../types/settings'
 import { getSettings } from '../utils/storage'
-import { postOpenAIChat } from '../utils/openai'
+import { generateText } from '../providers'
+import { PROVIDER_META } from '../providers/catalog'
 
 function buildCompareApiUrl(owner: string, repo: string, base: string, head: string): string {
   return `https://api.github.com/repos/${owner}/${repo}/compare/${encodeURIComponent(base)}...${encodeURIComponent(head)}`
@@ -14,6 +15,15 @@ async function resolveCompareBase(owner: string, repo: string, base: string | un
   await throwIfNotOk(response)
   const data = (await response.json()) as { default_branch: string }
   return data.default_branch
+}
+
+function activeProvider(settings: ExtensionSettings): { apiKey: string; model: string } {
+  const { apiKey, model } = settings.providers[settings.aiProvider]
+  if (!apiKey) {
+    const { label } = PROVIDER_META[settings.aiProvider]
+    throw new Error(`${label} API key not configured. Please open the extension settings.`)
+  }
+  return { apiKey, model: model || DEFAULT_MODEL[settings.aiProvider] }
 }
 
 function getLanguageInstruction(language: ResponseLanguage): string {
@@ -92,9 +102,7 @@ async function handleGenerateSummary(payload: {
   if (!settings.githubToken) {
     throw new Error('GitHub token not configured. Please open the extension settings.')
   }
-  if (!settings.aiApiKey) {
-    throw new Error('AI API key not configured. Please open the extension settings.')
-  }
+  const ai = activeProvider(settings)
 
   const { owner, repo, pullNumber, head } = payload
   let { base } = payload
@@ -132,11 +140,7 @@ async function handleGenerateSummary(payload: {
 
   const prompt = buildPrompt(pr, commits, files, settings.responseLanguage, settings.outputStyle, settings.summaryPrompt, base && head ? { base, head } : undefined)
 
-  if (settings.aiProvider === 'claude') {
-    return callClaude(prompt, settings.aiApiKey, settings.aiModel)
-  } else {
-    return callOpenAI(prompt, settings.aiApiKey, settings.aiModel)
-  }
+  return generateText(settings.aiProvider, { ...ai, prompt, maxTokens: 4096, purpose: 'description' })
 }
 
 async function fetchAllFiles(
@@ -300,9 +304,7 @@ async function handleGenerateTitle(payload: GenerateTitlePayload): Promise<strin
   if (!settings.githubToken) {
     throw new Error('GitHub token not configured. Please open the extension settings.')
   }
-  if (!settings.aiApiKey) {
-    throw new Error('AI API key not configured. Please open the extension settings.')
-  }
+  const ai = activeProvider(settings)
 
   const { owner, repo, pullNumber, base, head } = payload
   const headers = {
@@ -340,11 +342,7 @@ async function handleGenerateTitle(payload: GenerateTitlePayload): Promise<strin
 
   const prompt = buildTitlePrompt(commits, files, headBranch, settings.responseLanguage, settings.titlePrompt)
 
-  if (settings.aiProvider === 'claude') {
-    return callClaude(prompt, settings.aiApiKey, settings.aiModel, 100)
-  } else {
-    return callOpenAI(prompt, settings.aiApiKey, settings.aiModel, 100)
-  }
+  return generateText(settings.aiProvider, { ...ai, prompt, maxTokens: 100, purpose: 'title' })
 }
 
 function buildTitlePrompt(
@@ -383,55 +381,4 @@ ${fileList}
 
 ## Instructions
 Generate a concise PR title for the above changes. Return ONLY the PR title with no explanation, no markdown formatting, and no quotes. The title must be ≤72 characters, use imperative mood (e.g. "Add", "Fix", "Update"), and accurately describe the main purpose of the changes.`
-}
-
-async function callClaude(prompt: string, apiKey: string, model: string, maxTokens = 4096): Promise<string> {
-  const response = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'x-api-key': apiKey,
-      'anthropic-version': '2023-06-01',
-      'content-type': 'application/json',
-    },
-    body: JSON.stringify({
-      model,
-      max_tokens: maxTokens,
-      messages: [{ role: 'user', content: prompt }],
-    }),
-  })
-
-  if (!response.ok) {
-    const text = await response.text().catch(() => '')
-    throw new Error(`Claude API error ${response.status}: ${text}`)
-  }
-
-  const data = (await response.json()) as {
-    content: Array<{ type: string; text: string }>
-  }
-
-  const textBlock = data.content.find((block) => block.type === 'text')
-  if (!textBlock) throw new Error('No text content in Claude response')
-  return textBlock.text
-}
-
-async function callOpenAI(prompt: string, apiKey: string, model: string, maxTokens = 4096): Promise<string> {
-  const { ok, status, text } = await postOpenAIChat({ apiKey, model, prompt, maxTokens })
-
-  if (!ok) {
-    throw new Error(`OpenAI API error ${status}: ${text}`)
-  }
-
-  const data = JSON.parse(text) as {
-    choices: Array<{ message: { content: string }; finish_reason?: string }>
-  }
-
-  const choice = data.choices[0]
-  const content = choice?.message?.content
-  if (!content) {
-    if (choice?.finish_reason === 'length') {
-      throw new Error(`Model ${model} hit the token limit before producing any output. Try a different model.`)
-    }
-    throw new Error('No content in OpenAI response')
-  }
-  return content
 }

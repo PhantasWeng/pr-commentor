@@ -25,17 +25,17 @@ PR Commentor injects a **Generate Description** button into every GitHub pull re
 
 **Features**
 
-- **Two AI providers** — choose between Claude (Anthropic) and GPT (OpenAI). Bring your own API key; nothing is stored outside your browser.
+- **Three AI providers** — Claude (Anthropic), GPT (OpenAI) and Gemini (Google). Each keeps its own API key and model, so you can set up all three and switch with one click. Bring your own keys; nothing is stored outside your browser.
 - **Two output styles** — *PR Description* produces an overall description with a summary, commit list, and testing notes. *Per-commit* explains each commit individually, one by one.
 - **Output language** — 16 languages: English, 繁體中文, 简体中文, 日本語, 한국어, Español, Português, Français, Deutsch, Italiano, Русский, ไทย, Tiếng Việt, Bahasa Indonesia, Türkçe, and Nederlands. Switch at any time in Settings.
 - **Custom instructions** — two separate fields, one **For Title** and one **For Summary**, each prepended to its own prompt (e.g. "Always flag missing tests. Focus on security implications.") to enforce team conventions.
-- **Model selection with Scan** — type any model name or hit Scan to auto-discover available models from the selected provider's API.
+- **Model picker** — **Fast / Balanced / Best** shortcuts pick the newest model in each tier. The searchable list groups models by generation, tags reasoning models, and folds dated snapshots away. Any model name can still be typed in.
 - **Connection test** — verify your API key and model work before you need them.
 - **Private repo support** — works with both public and private repositories when your GitHub token has the required scopes.
 - **UI language** — the settings page itself supports all 16 languages, so you can configure the extension in your preferred language.
 - **Inline review comments** — Generate Description works not only in the main PR comment box, but also in inline review comment threads during code review.
 - **Token visibility toggle** — eye icon buttons on the GitHub Token and API Key fields let you show/hide credentials.
-- **Smart model filtering** — Scan filters OpenAI models to chat-capable ones only (`gpt-*`, `o1*`, `o3*`), keeping the list relevant.
+- **Model compatibility** — Scan leaves out models that cannot generate text here (audio, image, embedding, Responses-API-only). The settings page warns when the chosen model is not in your key's list. Requests adapt to each model generation (token limit parameter, thinking budget, effort), and any parameter a model rejects is dropped and remembered.
 - **Dark mode ready** — uses GitHub's native CSS custom properties; looks correct in all themes.
 - **GitHub SPA navigation** — stays active as you navigate between PRs without refreshing the page.
 
@@ -43,7 +43,7 @@ PR Commentor injects a **Generate Description** button into every GitHub pull re
 
 - `storage` — saves your settings (tokens, API keys, preferences) locally in your browser via `chrome.storage.sync`. Nothing is sent to any server other than the GitHub and AI provider APIs you configure.
 - `activeTab` — reads the current GitHub PR URL to extract owner, repo, and PR number.
-- Host permissions for `api.github.com`, `api.anthropic.com`, and `api.openai.com` — required to fetch PR data and call the AI APIs directly from the extension.
+- Host permissions for `api.github.com`, `api.anthropic.com`, and `api.openai.com` — required to fetch PR data and call the AI APIs directly from the extension. The Gemini API allows browser requests, so it needs no extra permission.
 
 **Privacy**
 
@@ -57,12 +57,13 @@ Your GitHub token and AI API key are stored only in Chrome's encrypted sync stor
 |---|---|
 | Generate Description | Inserts a full PR description (overview + commits + testing notes) into any comment box, including inline review comments |
 | Generate Title | Suggests a concise PR title (≤ 72 chars, imperative mood) next to the title field |
-| AI Providers | Claude (`claude-sonnet-4-6`) · GPT (`gpt-4o`) — fully configurable |
+| AI Providers | Claude (`claude-sonnet-5-5`) · GPT (`gpt-5-mini`) · Gemini (`gemini-2.5-flash`) — one key per provider, switch any time |
 | Output Style | **PR Description** (overall) or **Per-commit** (explain each commit individually) |
 | Output Language | 16 languages (EN, 繁中, 简中, 日, 한, ES, PT, FR, DE, IT, RU, TH, VI, ID, TR, NL) |
 | UI Language | Settings page available in all 16 supported languages |
 | Custom Instructions | Separate prefix prompts for Generate Title and Generate Description |
-| Model Scan | Auto-fetches available models; filters OpenAI to chat models (`gpt-*`, `o1*`, `o3*`) |
+| Model Picker | Fast / Balanced / Best shortcuts, models grouped by generation, dated snapshots folded away |
+| Model Scan | Auto-fetches the models your key can use and leaves out ones that cannot generate text |
 | Connection Test | One-click API key + model validation |
 | Token Visibility | Eye icon toggle to show/hide GitHub Token and API Key fields |
 | Private Repos | Supported with a GitHub token with `repo` scope |
@@ -112,14 +113,15 @@ Required to read PR data via the GitHub API.
 
 ### 2. AI Provider & API Key
 
-Choose **Claude** or **GPT**, then paste the corresponding API key:
+Pick a provider from the list and paste its API key. Every provider keeps its own key and model; the one marked **Active** is used by the GitHub buttons — click **Use this provider** to switch.
 
 | Provider | Where to get a key |
 |---|---|
-| Claude (Anthropic) | [console.anthropic.com](https://console.anthropic.com) |
-| GPT (OpenAI) | [platform.openai.com](https://platform.openai.com) |
+| Claude (Anthropic) | [console.anthropic.com](https://console.anthropic.com/settings/keys) |
+| GPT (OpenAI) | [platform.openai.com](https://platform.openai.com/api-keys) |
+| Gemini (Google) | [aistudio.google.com](https://aistudio.google.com/apikey) |
 
-Click **Scan** to auto-populate available models, or type a model name directly.
+Models are scanned automatically once a key is entered. Click **Fast**, **Balanced** or **Best** to take the newest model in that tier, or pick or type any model name.
 Click **Test Connection** to confirm everything is working.
 
 ### 3. Output Preferences

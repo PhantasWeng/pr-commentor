@@ -1,6 +1,11 @@
 import { getSettings, saveSettings } from '../utils/storage'
-import { postOpenAIChat, openAIErrorMessage } from '../utils/openai'
-import { ExtensionSettings, AIProvider, ResponseLanguage, OutputStyle, UILanguage, DEFAULT_MODEL } from '../types/settings'
+import {
+  ExtensionSettings, AIProvider, AI_PROVIDERS, ProviderConfig, ResponseLanguage, OutputStyle, UILanguage,
+  DEFAULT_MODEL, DEFAULT_SETTINGS,
+} from '../types/settings'
+import { listTextModels, testConnection } from '../providers'
+import { PROVIDER_META, Tier, ModelInfo, groupModels, pickTierModel, isTextModel, describeModel } from '../providers/catalog'
+import { ModelListEntry } from '../providers/types'
 import './options.css'
 
 // ── Translations ──────────────────────────────────────────
@@ -42,6 +47,21 @@ const EN_TRANSLATIONS = {
   'scan-success': '{n} models found',
   'scan-error': 'Failed to fetch models',
   'model-no-match': 'No match — press Enter to use it as a custom model',
+  'get-key-link': 'Get API key →',
+  'provider-key-set': 'Key set',
+  'provider-key-missing': 'No key',
+  'provider-active': 'Active',
+  'provider-set-active': 'Use this provider',
+  'tier-fast': 'Fast',
+  'tier-balanced': 'Balanced',
+  'tier-best': 'Best',
+  'badge-reasoning': 'Reasoning',
+  'snapshots-show': 'Show {n} dated snapshots',
+  'snapshots-hide': 'Hide dated snapshots',
+  'snapshots-group': 'Dated snapshots',
+  'model-default': 'Default: {model}',
+  'model-warn-unlisted': 'Not in this key’s model list — it may be retired or unavailable.',
+  'model-warn-unsupported': 'This model can’t generate text here (audio, image, embedding, or Responses-API-only).',
 } as const
 
 type TranslationKey = keyof typeof EN_TRANSLATIONS
@@ -104,6 +124,21 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-success': '找到 {n} 個模型',
     'scan-error': '無法取得模型列表',
     'model-no-match': '找不到相符的模型 — 按 Enter 直接使用自訂名稱',
+    'get-key-link': '取得 API 金鑰 →',
+    'provider-key-set': '已設定金鑰',
+    'provider-key-missing': '未設定金鑰',
+    'provider-active': '使用中',
+    'provider-set-active': '改用這個提供商',
+    'tier-fast': '快速',
+    'tier-balanced': '平衡',
+    'tier-best': '最強',
+    'badge-reasoning': '推理',
+    'snapshots-show': '顯示 {n} 個日期快照',
+    'snapshots-hide': '隱藏日期快照',
+    'snapshots-group': '日期快照',
+    'model-default': '預設：{model}',
+    'model-warn-unlisted': '不在這把金鑰可用的模型清單中 — 可能已退役或無法使用。',
+    'model-warn-unsupported': '這個模型無法在這裡產生文字（音訊、圖片、Embedding 或僅支援 Responses API）。',
   },
   'simplified-chinese': {
     'page-title': '设置',
@@ -142,6 +177,21 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-success': '找到 {n} 个模型',
     'scan-error': '获取模型列表失败',
     'model-no-match': '找不到匹配的模型 — 按 Enter 直接使用自定义名称',
+    'get-key-link': '获取 API 密钥 →',
+    'provider-key-set': '已设置密钥',
+    'provider-key-missing': '未设置密钥',
+    'provider-active': '使用中',
+    'provider-set-active': '改用这个提供商',
+    'tier-fast': '快速',
+    'tier-balanced': '均衡',
+    'tier-best': '最强',
+    'badge-reasoning': '推理',
+    'snapshots-show': '显示 {n} 个日期快照',
+    'snapshots-hide': '隐藏日期快照',
+    'snapshots-group': '日期快照',
+    'model-default': '默认：{model}',
+    'model-warn-unlisted': '不在此密钥可用的模型列表中 — 可能已退役或不可用。',
+    'model-warn-unsupported': '此模型无法在这里生成文本（音频、图像、Embedding 或仅支持 Responses API）。',
   },
   japanese: {
     'page-title': '設定',
@@ -180,6 +230,21 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-success': '{n} 件のモデルを検出',
     'scan-error': 'モデルの取得に失敗しました',
     'model-no-match': '一致するモデルなし — Enter でカスタム名として使用',
+    'get-key-link': 'API キーを取得 →',
+    'provider-key-set': 'キー設定済み',
+    'provider-key-missing': 'キー未設定',
+    'provider-active': '使用中',
+    'provider-set-active': 'このプロバイダーを使う',
+    'tier-fast': '高速',
+    'tier-balanced': 'バランス',
+    'tier-best': '最高性能',
+    'badge-reasoning': '推論',
+    'snapshots-show': '日付付きスナップショットを {n} 件表示',
+    'snapshots-hide': '日付付きスナップショットを隠す',
+    'snapshots-group': '日付付きスナップショット',
+    'model-default': '既定値：{model}',
+    'model-warn-unlisted': 'このキーのモデル一覧にありません — 提供終了または利用不可の可能性があります。',
+    'model-warn-unsupported': 'このモデルではテキストを生成できません（音声・画像・Embedding、または Responses API 専用）。',
   },
   korean: {
     'page-title': '설정',
@@ -218,6 +283,21 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-success': '{n}개 모델을 찾았습니다',
     'scan-error': '모델 목록을 가져오지 못했습니다',
     'model-no-match': '일치하는 모델 없음 — Enter를 눌러 사용자 지정 이름으로 사용',
+    'get-key-link': 'API 키 발급 →',
+    'provider-key-set': '키 설정됨',
+    'provider-key-missing': '키 없음',
+    'provider-active': '사용 중',
+    'provider-set-active': '이 제공자 사용',
+    'tier-fast': '빠름',
+    'tier-balanced': '균형',
+    'tier-best': '최고 성능',
+    'badge-reasoning': '추론',
+    'snapshots-show': '날짜 스냅샷 {n}개 표시',
+    'snapshots-hide': '날짜 스냅샷 숨기기',
+    'snapshots-group': '날짜 스냅샷',
+    'model-default': '기본값: {model}',
+    'model-warn-unlisted': '이 키의 모델 목록에 없습니다 — 지원이 종료되었거나 사용할 수 없을 수 있습니다.',
+    'model-warn-unsupported': '이 모델로는 여기서 텍스트를 생성할 수 없습니다(오디오, 이미지, 임베딩 또는 Responses API 전용).',
   },
   spanish: {
     'page-title': 'Configuración',
@@ -256,6 +336,21 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-success': '{n} modelos encontrados',
     'scan-error': 'No se pudieron obtener los modelos',
     'model-no-match': 'Sin coincidencias — pulsa Enter para usarlo como modelo personalizado',
+    'get-key-link': 'Obtener clave API →',
+    'provider-key-set': 'Clave guardada',
+    'provider-key-missing': 'Sin clave',
+    'provider-active': 'Activo',
+    'provider-set-active': 'Usar este proveedor',
+    'tier-fast': 'Rápido',
+    'tier-balanced': 'Equilibrado',
+    'tier-best': 'Máximo',
+    'badge-reasoning': 'Razonamiento',
+    'snapshots-show': 'Mostrar {n} versiones con fecha',
+    'snapshots-hide': 'Ocultar versiones con fecha',
+    'snapshots-group': 'Versiones con fecha',
+    'model-default': 'Predeterminado: {model}',
+    'model-warn-unlisted': 'No figura en la lista de modelos de esta clave; puede estar retirado o no disponible.',
+    'model-warn-unsupported': 'Este modelo no puede generar texto aquí (audio, imagen, embeddings o solo Responses API).',
   },
   portuguese: {
     'page-title': 'Configurações',
@@ -294,6 +389,21 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-success': '{n} modelos encontrados',
     'scan-error': 'Falha ao buscar modelos',
     'model-no-match': 'Sem correspondência — pressione Enter para usar como modelo personalizado',
+    'get-key-link': 'Obter chave de API →',
+    'provider-key-set': 'Chave definida',
+    'provider-key-missing': 'Sem chave',
+    'provider-active': 'Ativo',
+    'provider-set-active': 'Usar este provedor',
+    'tier-fast': 'Rápido',
+    'tier-balanced': 'Equilibrado',
+    'tier-best': 'Máximo',
+    'badge-reasoning': 'Raciocínio',
+    'snapshots-show': 'Mostrar {n} versões datadas',
+    'snapshots-hide': 'Ocultar versões datadas',
+    'snapshots-group': 'Versões datadas',
+    'model-default': 'Padrão: {model}',
+    'model-warn-unlisted': 'Não está na lista de modelos desta chave — pode ter sido descontinuado ou estar indisponível.',
+    'model-warn-unsupported': 'Este modelo não gera texto aqui (áudio, imagem, embeddings ou apenas Responses API).',
   },
   french: {
     'page-title': 'Paramètres',
@@ -332,6 +442,21 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-success': '{n} modèles trouvés',
     'scan-error': 'Impossible de récupérer les modèles',
     'model-no-match': 'Aucun résultat — appuyez sur Entrée pour l’utiliser comme modèle personnalisé',
+    'get-key-link': 'Obtenir une clé API →',
+    'provider-key-set': 'Clé enregistrée',
+    'provider-key-missing': 'Aucune clé',
+    'provider-active': 'Actif',
+    'provider-set-active': 'Utiliser ce fournisseur',
+    'tier-fast': 'Rapide',
+    'tier-balanced': 'Équilibré',
+    'tier-best': 'Meilleur',
+    'badge-reasoning': 'Raisonnement',
+    'snapshots-show': 'Afficher {n} versions datées',
+    'snapshots-hide': 'Masquer les versions datées',
+    'snapshots-group': 'Versions datées',
+    'model-default': 'Par défaut : {model}',
+    'model-warn-unlisted': 'Absent de la liste des modèles de cette clé — il est peut-être retiré ou indisponible.',
+    'model-warn-unsupported': 'Ce modèle ne peut pas générer de texte ici (audio, image, embeddings ou Responses API uniquement).',
   },
   german: {
     'page-title': 'Einstellungen',
@@ -370,6 +495,21 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-success': '{n} Modelle gefunden',
     'scan-error': 'Modelle konnten nicht geladen werden',
     'model-no-match': 'Keine Treffer — mit Enter als eigenes Modell verwenden',
+    'get-key-link': 'API-Schlüssel erstellen →',
+    'provider-key-set': 'Schlüssel hinterlegt',
+    'provider-key-missing': 'Kein Schlüssel',
+    'provider-active': 'Aktiv',
+    'provider-set-active': 'Diesen Anbieter verwenden',
+    'tier-fast': 'Schnell',
+    'tier-balanced': 'Ausgewogen',
+    'tier-best': 'Beste',
+    'badge-reasoning': 'Reasoning',
+    'snapshots-show': '{n} datierte Versionen anzeigen',
+    'snapshots-hide': 'Datierte Versionen ausblenden',
+    'snapshots-group': 'Datierte Versionen',
+    'model-default': 'Standard: {model}',
+    'model-warn-unlisted': 'Nicht in der Modellliste dieses Schlüssels – möglicherweise eingestellt oder nicht verfügbar.',
+    'model-warn-unsupported': 'Dieses Modell kann hier keinen Text erzeugen (Audio, Bild, Embedding oder nur Responses API).',
   },
   italian: {
     'page-title': 'Impostazioni',
@@ -408,6 +548,21 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-success': '{n} modelli trovati',
     'scan-error': 'Impossibile recuperare i modelli',
     'model-no-match': 'Nessun risultato — premi Invio per usarlo come modello personalizzato',
+    'get-key-link': 'Ottieni chiave API →',
+    'provider-key-set': 'Chiave impostata',
+    'provider-key-missing': 'Nessuna chiave',
+    'provider-active': 'Attivo',
+    'provider-set-active': 'Usa questo provider',
+    'tier-fast': 'Veloce',
+    'tier-balanced': 'Bilanciato',
+    'tier-best': 'Migliore',
+    'badge-reasoning': 'Ragionamento',
+    'snapshots-show': 'Mostra {n} versioni datate',
+    'snapshots-hide': 'Nascondi versioni datate',
+    'snapshots-group': 'Versioni datate',
+    'model-default': 'Predefinito: {model}',
+    'model-warn-unlisted': 'Non è nell’elenco dei modelli di questa chiave: potrebbe essere dismesso o non disponibile.',
+    'model-warn-unsupported': 'Questo modello non può generare testo qui (audio, immagini, embedding o solo Responses API).',
   },
   russian: {
     'page-title': 'Настройки',
@@ -446,6 +601,21 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-success': 'Найдено моделей: {n}',
     'scan-error': 'Не удалось получить список моделей',
     'model-no-match': 'Совпадений нет — нажмите Enter, чтобы использовать своё название',
+    'get-key-link': 'Получить API-ключ →',
+    'provider-key-set': 'Ключ задан',
+    'provider-key-missing': 'Нет ключа',
+    'provider-active': 'Активен',
+    'provider-set-active': 'Использовать этого провайдера',
+    'tier-fast': 'Быстрая',
+    'tier-balanced': 'Сбалансированная',
+    'tier-best': 'Лучшая',
+    'badge-reasoning': 'Рассуждение',
+    'snapshots-show': 'Показать датированные версии ({n})',
+    'snapshots-hide': 'Скрыть датированные версии',
+    'snapshots-group': 'Датированные версии',
+    'model-default': 'По умолчанию: {model}',
+    'model-warn-unlisted': 'Нет в списке моделей для этого ключа — возможно, модель снята с поддержки или недоступна.',
+    'model-warn-unsupported': 'Эта модель не может генерировать текст здесь (аудио, изображения, эмбеддинги или только Responses API).',
   },
   thai: {
     'page-title': 'การตั้งค่า',
@@ -484,6 +654,21 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-success': 'พบโมเดล {n} รายการ',
     'scan-error': 'ไม่สามารถดึงรายการโมเดลได้',
     'model-no-match': 'ไม่พบรุ่นที่ตรงกัน — กด Enter เพื่อใช้ชื่อที่กำหนดเอง',
+    'get-key-link': 'รับคีย์ API →',
+    'provider-key-set': 'ตั้งค่าคีย์แล้ว',
+    'provider-key-missing': 'ยังไม่มีคีย์',
+    'provider-active': 'กำลังใช้',
+    'provider-set-active': 'ใช้ผู้ให้บริการนี้',
+    'tier-fast': 'เร็ว',
+    'tier-balanced': 'สมดุล',
+    'tier-best': 'ดีที่สุด',
+    'badge-reasoning': 'ใช้เหตุผล',
+    'snapshots-show': 'แสดงสแนปช็อตแบบระบุวันที่ {n} รายการ',
+    'snapshots-hide': 'ซ่อนสแนปช็อตแบบระบุวันที่',
+    'snapshots-group': 'สแนปช็อตแบบระบุวันที่',
+    'model-default': 'ค่าเริ่มต้น: {model}',
+    'model-warn-unlisted': 'ไม่อยู่ในรายการรุ่นของคีย์นี้ — อาจเลิกให้บริการแล้วหรือใช้งานไม่ได้',
+    'model-warn-unsupported': 'รุ่นนี้สร้างข้อความในที่นี้ไม่ได้ (เสียง รูปภาพ Embedding หรือรองรับเฉพาะ Responses API)',
   },
   vietnamese: {
     'page-title': 'Cài đặt',
@@ -522,6 +707,21 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-success': 'Tìm thấy {n} mô hình',
     'scan-error': 'Không thể lấy danh sách mô hình',
     'model-no-match': 'Không có kết quả — nhấn Enter để dùng làm mô hình tùy chỉnh',
+    'get-key-link': 'Lấy API key →',
+    'provider-key-set': 'Đã có key',
+    'provider-key-missing': 'Chưa có key',
+    'provider-active': 'Đang dùng',
+    'provider-set-active': 'Dùng nhà cung cấp này',
+    'tier-fast': 'Nhanh',
+    'tier-balanced': 'Cân bằng',
+    'tier-best': 'Mạnh nhất',
+    'badge-reasoning': 'Suy luận',
+    'snapshots-show': 'Hiện {n} bản có ngày',
+    'snapshots-hide': 'Ẩn các bản có ngày',
+    'snapshots-group': 'Bản có ngày',
+    'model-default': 'Mặc định: {model}',
+    'model-warn-unlisted': 'Không có trong danh sách mô hình của key này — có thể đã ngừng hỗ trợ hoặc không khả dụng.',
+    'model-warn-unsupported': 'Mô hình này không thể tạo văn bản ở đây (âm thanh, hình ảnh, embedding hoặc chỉ hỗ trợ Responses API).',
   },
   indonesian: {
     'page-title': 'Pengaturan',
@@ -560,6 +760,21 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-success': 'Ditemukan {n} model',
     'scan-error': 'Gagal mengambil daftar model',
     'model-no-match': 'Tidak ada yang cocok — tekan Enter untuk memakainya sebagai model kustom',
+    'get-key-link': 'Dapatkan kunci API →',
+    'provider-key-set': 'Kunci tersimpan',
+    'provider-key-missing': 'Belum ada kunci',
+    'provider-active': 'Aktif',
+    'provider-set-active': 'Gunakan penyedia ini',
+    'tier-fast': 'Cepat',
+    'tier-balanced': 'Seimbang',
+    'tier-best': 'Terbaik',
+    'badge-reasoning': 'Penalaran',
+    'snapshots-show': 'Tampilkan {n} versi bertanggal',
+    'snapshots-hide': 'Sembunyikan versi bertanggal',
+    'snapshots-group': 'Versi bertanggal',
+    'model-default': 'Bawaan: {model}',
+    'model-warn-unlisted': 'Tidak ada di daftar model kunci ini — mungkin sudah dihentikan atau tidak tersedia.',
+    'model-warn-unsupported': 'Model ini tidak dapat menghasilkan teks di sini (audio, gambar, embedding, atau khusus Responses API).',
   },
   turkish: {
     'page-title': 'Ayarlar',
@@ -598,6 +813,21 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-success': '{n} model bulundu',
     'scan-error': 'Model listesi alınamadı',
     'model-no-match': 'Eşleşme yok — özel model olarak kullanmak için Enter’a basın',
+    'get-key-link': 'API anahtarı al →',
+    'provider-key-set': 'Anahtar ayarlı',
+    'provider-key-missing': 'Anahtar yok',
+    'provider-active': 'Etkin',
+    'provider-set-active': 'Bu sağlayıcıyı kullan',
+    'tier-fast': 'Hızlı',
+    'tier-balanced': 'Dengeli',
+    'tier-best': 'En iyi',
+    'badge-reasoning': 'Akıl yürütme',
+    'snapshots-show': 'Tarihli {n} sürümü göster',
+    'snapshots-hide': 'Tarihli sürümleri gizle',
+    'snapshots-group': 'Tarihli sürümler',
+    'model-default': 'Varsayılan: {model}',
+    'model-warn-unlisted': 'Bu anahtarın model listesinde yok — kullanımdan kaldırılmış veya erişilemez olabilir.',
+    'model-warn-unsupported': 'Bu model burada metin üretemez (ses, görsel, embedding veya yalnızca Responses API).',
   },
   dutch: {
     'page-title': 'Instellingen',
@@ -636,6 +866,21 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'scan-success': '{n} modellen gevonden',
     'scan-error': 'Modellen ophalen mislukt',
     'model-no-match': 'Geen resultaten — druk op Enter om het als eigen model te gebruiken',
+    'get-key-link': 'API-sleutel aanmaken →',
+    'provider-key-set': 'Sleutel ingesteld',
+    'provider-key-missing': 'Geen sleutel',
+    'provider-active': 'Actief',
+    'provider-set-active': 'Deze provider gebruiken',
+    'tier-fast': 'Snel',
+    'tier-balanced': 'Gebalanceerd',
+    'tier-best': 'Beste',
+    'badge-reasoning': 'Redeneren',
+    'snapshots-show': '{n} gedateerde versies tonen',
+    'snapshots-hide': 'Gedateerde versies verbergen',
+    'snapshots-group': 'Gedateerde versies',
+    'model-default': 'Standaard: {model}',
+    'model-warn-unlisted': 'Staat niet in de modellenlijst van deze sleutel — mogelijk uitgefaseerd of niet beschikbaar.',
+    'model-warn-unsupported': 'Dit model kan hier geen tekst genereren (audio, afbeelding, embedding of alleen Responses API).',
   },
 }
 
@@ -660,6 +905,7 @@ function applyTranslations(lang: UILanguage): void {
   uiLangValue.textContent = selected.label
   document.documentElement.lang = selected.locale
   highlightActiveUILanguage(lang)
+  refreshProviderUI()
 }
 
 // ── Password reveal ───────────────────────────────────────
@@ -696,34 +942,226 @@ function initRevealButtons(): void {
 const form = document.getElementById('settings-form') as HTMLFormElement
 const saveBtn = document.getElementById('save-btn') as HTMLButtonElement
 const statusMsg = document.getElementById('status-msg') as HTMLSpanElement
-const modelInput = document.getElementById('ai-model') as HTMLInputElement
-const modelHint = document.getElementById('model-hint') as HTMLParagraphElement
-const apiKeyInput = document.getElementById('ai-api-key') as HTMLInputElement
 const brandVersion = document.getElementById('brand-version') as HTMLSpanElement
-const modelCombobox = document.getElementById('model-combobox') as HTMLDivElement
-const modelListbox = document.getElementById('model-listbox') as HTMLUListElement
-const modelCaret = document.getElementById('model-caret') as HTMLButtonElement
 const uiLangButton = document.getElementById('ui-lang-button') as HTMLButtonElement
 const uiLangPanel = document.getElementById('ui-lang-panel') as HTMLDivElement
 const uiLangValue = document.getElementById('ui-lang-value') as HTMLSpanElement
+const providerList = document.getElementById('provider-list') as HTMLDivElement
+const providerPanel = document.getElementById('provider-panel') as HTMLDivElement
+const providerPanelName = document.getElementById('provider-panel-name') as HTMLSpanElement
+const providerPanelVendor = document.getElementById('provider-panel-vendor') as HTMLSpanElement
+const activeBadge = document.getElementById('active-badge') as HTMLSpanElement
+const useProviderBtn = document.getElementById('use-provider-btn') as HTMLButtonElement
+const apiKeyInput = document.getElementById('ai-api-key') as HTMLInputElement
+const apiKeyLink = document.getElementById('api-key-link') as HTMLAnchorElement
+const tierGroup = document.getElementById('tier-group') as HTMLDivElement
+const modelInput = document.getElementById('ai-model') as HTMLInputElement
+const modelHint = document.getElementById('model-hint') as HTMLParagraphElement
+const modelCombobox = document.getElementById('model-combobox') as HTMLDivElement
+const modelListbox = document.getElementById('model-listbox') as HTMLUListElement
+const modelCaret = document.getElementById('model-caret') as HTMLButtonElement
 const testConnBtn = document.getElementById('test-conn-btn') as HTMLButtonElement
 const testConnResult = document.getElementById('test-conn-result') as HTMLSpanElement
 const scanModelsBtn = document.getElementById('scan-models-btn') as HTMLButtonElement
 const scanResult = document.getElementById('scan-result') as HTMLParagraphElement
 
-const MODEL_OPTIONS: Record<AIProvider, string[]> = {
-  claude: ['claude-opus-4-6', 'claude-sonnet-4-6', 'claude-haiku-4-5-20251001'],
-  openai: ['gpt-4o', 'gpt-4o-mini'],
+// ── Provider state ────────────────────────────────────────
+
+/** Unsaved edits for every provider — Save writes them all, so switching tabs loses nothing. */
+let drafts: Record<AIProvider, ProviderConfig> = structuredClone(DEFAULT_SETTINGS.providers)
+/** The provider the GitHub buttons use. */
+let activeProvider: AIProvider = DEFAULT_SETTINGS.aiProvider
+/** The provider shown in the panel. */
+let editingProvider: AIProvider = DEFAULT_SETTINGS.aiProvider
+
+/** Models returned by the last scan, kept per provider so switching back keeps them. */
+const scannedModels: Partial<Record<AIProvider, ModelListEntry[]>> = {}
+
+/** A scan is the truth about what a key can use; before one, offer the well-known models. */
+function availableModelIds(provider: AIProvider): string[] {
+  return scannedModels[provider]?.map((m) => m.id) ?? PROVIDER_META[provider].knownModels
 }
+
+function reasoningHints(provider: AIProvider): Record<string, boolean> {
+  const hints: Record<string, boolean> = {}
+  for (const m of scannedModels[provider] ?? []) {
+    if (m.reasoning !== undefined) hints[m.id] = m.reasoning
+  }
+  return hints
+}
+
+function commitInputs(): void {
+  drafts[editingProvider] = { apiKey: apiKeyInput.value.trim(), model: modelInput.value.trim() }
+}
+
+// ── Provider list ─────────────────────────────────────────
+
+function renderProviderList(): void {
+  const t = TRANSLATIONS[currentUILang]
+  providerList.innerHTML = AI_PROVIDERS.map((id) => {
+    const meta = PROVIDER_META[id]
+    const { apiKey, model } = drafts[id]
+    const selected = id === editingProvider
+    const activeTag = id === activeProvider
+      ? `<span class="active-badge active-badge--sm">${escapeHtml(t['provider-active'])}</span>`
+      : ''
+    return `
+      <button type="button" role="tab" class="provider-item${selected ? ' provider-item--selected' : ''}"
+        id="provider-tab-${id}" data-provider="${id}" aria-selected="${selected}"
+        aria-controls="provider-panel" tabindex="${selected ? 0 : -1}">
+        <span class="provider-item-top">
+          <span class="provider-name">${meta.label}</span>${activeTag}
+        </span>
+        <span class="provider-sub">${meta.vendor}</span>
+        <span class="provider-status${apiKey ? ' provider-status--ok' : ''}">${escapeHtml(apiKey ? t['provider-key-set'] : t['provider-key-missing'])}</span>
+        ${apiKey && model ? `<span class="provider-model">${escapeHtml(model)}</span>` : ''}
+      </button>`
+  }).join('')
+  providerPanel.setAttribute('aria-labelledby', `provider-tab-${editingProvider}`)
+}
+
+function renderPanelHead(): void {
+  const isActive = editingProvider === activeProvider
+  activeBadge.hidden = !isActive
+  useProviderBtn.hidden = isActive
+}
+
+/** Show a provider in the panel, filling the inputs from its draft. */
+function loadPanel(): void {
+  const meta = PROVIDER_META[editingProvider]
+  const draft = drafts[editingProvider]
+
+  providerPanelName.textContent = meta.label
+  providerPanelVendor.textContent = meta.vendor
+  apiKeyInput.value = draft.apiKey
+  apiKeyInput.placeholder = meta.keyPlaceholder
+  apiKeyLink.href = meta.keyUrl
+  modelInput.value = draft.model || DEFAULT_MODEL[editingProvider]
+
+  showSnapshots = false
+  closeModelList()
+  testConnResult.textContent = ''
+  testConnResult.className = 'test-result'
+  scanResult.textContent = ''
+
+  renderPanelHead()
+  refreshModelField()
+  scheduleAutoScan(0)
+}
+
+function selectProvider(next: AIProvider, focusTab = false): void {
+  if (next !== editingProvider) {
+    commitInputs()
+    editingProvider = next
+    loadPanel()
+  }
+  renderProviderList()
+  if (focusTab) document.getElementById(`provider-tab-${next}`)?.focus()
+}
+
+/** Re-render everything whose text comes from JS, after the UI language changes. */
+function refreshProviderUI(): void {
+  renderProviderList()
+  refreshModelField()
+}
+
+providerList.addEventListener('click', (e) => {
+  const tab = (e.target as HTMLElement).closest<HTMLButtonElement>('.provider-item')
+  if (tab?.dataset.provider) selectProvider(tab.dataset.provider as AIProvider)
+})
+
+providerList.addEventListener('keydown', (e) => {
+  const index = AI_PROVIDERS.indexOf(editingProvider)
+  const step: Record<string, number> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }
+  let next: number | undefined
+  if (e.key in step) next = (index + step[e.key] + AI_PROVIDERS.length) % AI_PROVIDERS.length
+  else if (e.key === 'Home') next = 0
+  else if (e.key === 'End') next = AI_PROVIDERS.length - 1
+  if (next === undefined) return
+  e.preventDefault()
+  selectProvider(AI_PROVIDERS[next], true)
+})
+
+useProviderBtn.addEventListener('click', () => {
+  activeProvider = editingProvider
+  renderPanelHead()
+  renderProviderList()
+})
+
+apiKeyInput.addEventListener('input', () => {
+  drafts[editingProvider].apiKey = apiKeyInput.value.trim()
+  renderProviderList()
+  scheduleAutoScan()
+})
+
+// ── Model tiers & compatibility hint ──────────────────────
+
+const TIER_LABEL = { fast: 'tier-fast', balanced: 'tier-balanced', best: 'tier-best' } as const satisfies Record<Tier, TranslationKey>
+
+function updateTierChips(): void {
+  const ids = availableModelIds(editingProvider)
+  const current = modelInput.value.trim()
+  tierGroup.querySelectorAll<HTMLButtonElement>('.tier-chip').forEach((chip) => {
+    const pick = pickTierModel(editingProvider, chip.dataset.tier as Tier, ids)
+    const on = !!pick && pick === current
+    chip.disabled = !pick
+    chip.dataset.model = pick ?? ''
+    chip.title = pick ?? ''
+    chip.classList.toggle('tier-chip--active', on)
+    chip.setAttribute('aria-pressed', String(on))
+  })
+}
+
+/** An alias counts as listed when the scan only returned its dated snapshot, and vice versa. */
+function isListed(provider: AIProvider, model: string): boolean {
+  const base = describeModel(provider, model).base
+  return availableModelIds(provider).some((id) => id === model || describeModel(provider, id).base === base)
+}
+
+function updateModelHint(): void {
+  const t = TRANSLATIONS[currentUILang]
+  const provider = editingProvider
+  const model = modelInput.value.trim()
+
+  let text = t['model-default'].replace('{model}', DEFAULT_MODEL[provider])
+  let warn = false
+  if (model && !isTextModel(provider, model)) {
+    text = t['model-warn-unsupported']
+    warn = true
+  } else if (model && scannedModels[provider] && !isListed(provider, model)) {
+    text = t['model-warn-unlisted']
+    warn = true
+  }
+  modelHint.textContent = text
+  modelHint.classList.toggle('hint--warn', warn)
+}
+
+function refreshModelField(): void {
+  updateTierChips()
+  updateModelHint()
+  if (isModelListOpen()) renderModelOptions(modelInput.value)
+}
+
+function onModelChanged(): void {
+  drafts[editingProvider].model = modelInput.value.trim()
+  updateTierChips()
+  updateModelHint()
+  renderProviderList()
+}
+
+tierGroup.addEventListener('click', (e) => {
+  const chip = (e.target as HTMLElement).closest<HTMLButtonElement>('.tier-chip')
+  if (chip?.dataset.model) selectModel(chip.dataset.model)
+})
 
 // ── Model combobox ────────────────────────────────────────
 
-/** Models returned by the last scan, kept per provider so switching back keeps them. */
-const scannedModels: Partial<Record<AIProvider, string[]>> = {}
+type ListItem = { kind: 'model'; id: string } | { kind: 'toggle' }
 
-let comboboxOptions: string[] = []
-let visibleOptions: string[] = []
+let visibleItems: ListItem[] = []
 let activeIndex = -1
+/** Dated snapshots stay folded until asked for; typing searches them regardless. */
+let showSnapshots = false
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
@@ -739,25 +1177,56 @@ function highlightMatch(model: string, query: string): string {
   )
 }
 
-function renderModelOptions(query: string): void {
-  const q = query.trim().toLowerCase()
-  visibleOptions = q ? comboboxOptions.filter((m) => m.toLowerCase().includes(q)) : [...comboboxOptions]
+function modelBadges(info: ModelInfo): string {
+  const t = TRANSLATIONS[currentUILang]
+  const tier = info.tier
+    ? `<span class="model-badge model-badge--${info.tier}">${escapeHtml(t[TIER_LABEL[info.tier]])}</span>`
+    : ''
+  const reasoning = info.reasoning
+    ? `<span class="model-badge model-badge--reasoning">${escapeHtml(t['badge-reasoning'])}</span>`
+    : ''
+  return `<span class="model-badges">${tier}${reasoning}</span>`
+}
 
-  if (visibleOptions.length === 0) {
+function renderModelOptions(query: string): void {
+  const t = TRANSLATIONS[currentUILang]
+  const q = query.trim().toLowerCase()
+  const matches = (m: ModelInfo) => !q || m.id.toLowerCase().includes(q)
+  const { groups, snapshots } = groupModels(editingProvider, availableModelIds(editingProvider), reasoningHints(editingProvider))
+
+  const sections = groups
+    .map((g) => ({ label: g.label, models: g.models.filter(matches) }))
+    .filter((g) => g.models.length > 0)
+  const snapshotMatches = snapshots.filter(matches)
+  if (snapshotMatches.length && (q || showSnapshots)) {
+    sections.push({ label: t['snapshots-group'], models: snapshotMatches })
+  }
+
+  visibleItems = []
+  if (sections.length === 0) {
     activeIndex = -1
-    modelListbox.innerHTML = `<li class="combobox-empty">${escapeHtml(TRANSLATIONS[currentUILang]['model-no-match'])}</li>`
+    modelListbox.innerHTML = `<li class="combobox-empty">${escapeHtml(t['model-no-match'])}</li>`
     return
   }
 
   const selected = modelInput.value.trim()
-  modelListbox.innerHTML = visibleOptions
-    .map((model, i) => {
-      const isSelected = model === selected
-      return `<li class="combobox-option${isSelected ? ' combobox-option--selected' : ''}" role="option" id="model-option-${i}" aria-selected="${isSelected}" data-value="${escapeHtml(model)}"><span class="combobox-option-text">${highlightMatch(model, q)}</span></li>`
-    })
-    .join('')
+  let html = ''
+  for (const section of sections) {
+    html += `<li class="combobox-group" role="presentation">${escapeHtml(section.label)}</li>`
+    for (const info of section.models) {
+      const i = visibleItems.push({ kind: 'model', id: info.id }) - 1
+      const isSelected = info.id === selected
+      html += `<li class="combobox-option${isSelected ? ' combobox-option--selected' : ''}" role="option" id="model-option-${i}" aria-selected="${isSelected}" data-index="${i}"><span class="combobox-option-text">${highlightMatch(info.id, q)}</span>${modelBadges(info)}</li>`
+    }
+  }
+  if (!q && snapshots.length) {
+    const i = visibleItems.push({ kind: 'toggle' }) - 1
+    const label = showSnapshots ? t['snapshots-hide'] : t['snapshots-show'].replace('{n}', String(snapshots.length))
+    html += `<li class="combobox-option combobox-toggle" role="option" id="model-option-${i}" aria-selected="false" data-index="${i}">${escapeHtml(label)}</li>`
+  }
+  modelListbox.innerHTML = html
 
-  if (activeIndex >= visibleOptions.length) activeIndex = visibleOptions.length - 1
+  if (activeIndex >= visibleItems.length) activeIndex = visibleItems.length - 1
   syncActiveOption()
 }
 
@@ -794,8 +1263,8 @@ function isModelListOpen(): boolean {
 }
 
 function moveActiveOption(step: number): void {
-  if (visibleOptions.length === 0) return
-  activeIndex = (activeIndex + step + visibleOptions.length) % visibleOptions.length
+  if (visibleItems.length === 0) return
+  activeIndex = (activeIndex + step + visibleItems.length) % visibleItems.length
   syncActiveOption()
 }
 
@@ -803,9 +1272,27 @@ function selectModel(model: string): void {
   modelInput.value = model
   closeModelList()
   modelInput.focus()
+  onModelChanged()
 }
 
-modelInput.addEventListener('input', () => openModelList(true))
+function commitItem(index: number): void {
+  const item = visibleItems[index]
+  if (!item) return
+  if (item.kind === 'model') {
+    selectModel(item.id)
+    return
+  }
+  // The toggle only appears on the unfiltered list, and stays highlighted after it flips.
+  showSnapshots = !showSnapshots
+  renderModelOptions('')
+  activeIndex = visibleItems.findIndex((i) => i.kind === 'toggle')
+  syncActiveOption()
+}
+
+modelInput.addEventListener('input', () => {
+  openModelList(true)
+  onModelChanged()
+})
 
 modelInput.addEventListener('mousedown', () => {
   if (!isModelListOpen()) openModelList(false)
@@ -828,7 +1315,7 @@ modelInput.addEventListener('keydown', (e) => {
       // Never let Enter submit the form while the list is open; a typed model
       // that matches nothing is still valid, so only commit an active option.
       e.preventDefault()
-      if (activeIndex >= 0) selectModel(visibleOptions[activeIndex])
+      if (activeIndex >= 0) commitItem(activeIndex)
       else closeModelList()
       break
     case 'Escape':
@@ -849,7 +1336,7 @@ modelListbox.addEventListener('mousedown', (e) => e.preventDefault())
 
 modelListbox.addEventListener('click', (e) => {
   const option = (e.target as HTMLElement).closest<HTMLLIElement>('.combobox-option')
-  if (option?.dataset.value) selectModel(option.dataset.value)
+  if (option?.dataset.index) commitItem(Number(option.dataset.index))
 })
 
 modelCaret.addEventListener('click', () => {
@@ -857,36 +1344,11 @@ modelCaret.addEventListener('click', () => {
   else openModelList(false)
 })
 
+// composedPath, not contains: a click on the snapshot toggle re-renders the list,
+// detaching the clicked element before this handler runs.
 document.addEventListener('click', (e) => {
-  if (!modelCombobox.contains(e.target as Node)) closeModelList()
+  if (!e.composedPath().includes(modelCombobox)) closeModelList()
 })
-
-// ── Model field ───────────────────────────────────────────
-
-function getCurrentProvider(): AIProvider {
-  const checked = [...form.querySelectorAll<HTMLInputElement>('input[name="aiProvider"]')].find((r) => r.checked)
-  return (checked?.value ?? 'claude') as AIProvider
-}
-
-function setComboboxOptions(provider: AIProvider): void {
-  comboboxOptions = [...new Set([...MODEL_OPTIONS[provider], ...(scannedModels[provider] ?? [])])]
-  if (isModelListOpen()) renderModelOptions(modelInput.value)
-}
-
-function updateModelField(provider: AIProvider, currentModel?: string): void {
-  setComboboxOptions(provider)
-  closeModelList()
-
-  modelHint.textContent = `Default: ${DEFAULT_MODEL[provider]}`
-
-  const otherProvider: AIProvider = provider === 'claude' ? 'openai' : 'claude'
-  const isOtherProviderModel = MODEL_OPTIONS[otherProvider].includes(modelInput.value)
-  if (!currentModel && isOtherProviderModel) {
-    modelInput.value = DEFAULT_MODEL[provider]
-  } else if (currentModel) {
-    modelInput.value = currentModel
-  }
-}
 
 function renderUILanguageOptions(): void {
   uiLangPanel.innerHTML = UI_LANGUAGE_OPTIONS
@@ -911,26 +1373,27 @@ function toggleUILanguagePanel(expanded: boolean): void {
   uiLangButton.setAttribute('aria-expanded', String(expanded))
 }
 
+
 // ── Load settings ─────────────────────────────────────────
 
 async function loadSettings(): Promise<void> {
   const settings = await getSettings()
 
   ;(form.elements.namedItem('githubToken') as HTMLInputElement).value = settings.githubToken
-  ;(form.elements.namedItem('aiApiKey') as HTMLInputElement).value = settings.aiApiKey
   ;(form.elements.namedItem('responseLanguage') as HTMLSelectElement).value = settings.responseLanguage
   ;(form.elements.namedItem('titlePrompt') as HTMLTextAreaElement).value = settings.titlePrompt
   ;(form.elements.namedItem('summaryPrompt') as HTMLTextAreaElement).value = settings.summaryPrompt
-
-  form.querySelectorAll<HTMLInputElement>('input[name="aiProvider"]').forEach((r) => {
-    r.checked = r.value === settings.aiProvider
-  })
   form.querySelectorAll<HTMLInputElement>('input[name="outputStyle"]').forEach((r) => {
     r.checked = r.value === settings.outputStyle
   })
 
-  updateModelField(settings.aiProvider, settings.aiModel)
+  drafts = structuredClone(settings.providers)
+  activeProvider = settings.aiProvider
+  editingProvider = settings.aiProvider
+
   applyTranslations(settings.uiLanguage)
+  loadPanel()
+  renderProviderList()
 }
 
 // ── Status message ────────────────────────────────────────
@@ -980,14 +1443,6 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') toggleUILanguagePanel(false)
 })
 
-// ── Provider change ───────────────────────────────────────
-
-form.querySelectorAll<HTMLInputElement>('input[name="aiProvider"]').forEach((radio) => {
-  radio.addEventListener('change', () => {
-    updateModelField(radio.value as AIProvider)
-    scheduleAutoScan(0)
-  })
-})
 
 // ── Save ──────────────────────────────────────────────────
 
@@ -996,14 +1451,15 @@ form.addEventListener('submit', async (e) => {
   saveBtn.disabled = true
 
   try {
+    commitInputs()
     const formData = new FormData(form)
-    const provider = (formData.get('aiProvider') as AIProvider) || 'claude'
+    const providers = structuredClone(drafts)
+    for (const id of AI_PROVIDERS) providers[id].model ||= DEFAULT_MODEL[id]
 
     const settings: ExtensionSettings = {
       githubToken: (formData.get('githubToken') as string).trim(),
-      aiProvider: provider,
-      aiApiKey: (formData.get('aiApiKey') as string).trim(),
-      aiModel: (formData.get('aiModel') as string).trim() || DEFAULT_MODEL[provider],
+      aiProvider: activeProvider,
+      providers,
       responseLanguage: (formData.get('responseLanguage') as ResponseLanguage) || 'english',
       outputStyle: (formData.get('outputStyle') as OutputStyle) || 'summary',
       titlePrompt: (formData.get('titlePrompt') as string).trim(),
@@ -1037,8 +1493,8 @@ function showTestResult(key: 'test-conn-success' | 'test-conn-no-key', isError =
 
 testConnBtn.addEventListener('click', async () => {
   const t = TRANSLATIONS[currentUILang]
+  const provider = editingProvider
   const apiKey = apiKeyInput.value.trim()
-  const provider = getCurrentProvider()
   const model = modelInput.value.trim() || DEFAULT_MODEL[provider]
 
   if (!apiKey) {
@@ -1051,77 +1507,17 @@ testConnBtn.addEventListener('click', async () => {
   testConnResult.className = 'test-result'
 
   try {
-    if (provider === 'claude') {
-      const res = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-          'x-api-key': apiKey,
-          'anthropic-version': '2023-06-01',
-          'content-type': 'application/json',
-        },
-        body: JSON.stringify({
-          model,
-          max_tokens: 1,
-          messages: [{ role: 'user', content: 'hi' }],
-        }),
-      })
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}))
-        throw new Error(err?.error?.message ?? `HTTP ${res.status}`)
-      }
-    } else {
-      const res = await postOpenAIChat({
-        apiKey,
-        model,
-        prompt: 'hi',
-        maxTokens: 16,
-        reasoningHeadroom: false,
-      })
-      if (!res.ok) {
-        throw new Error(openAIErrorMessage(res.text, res.status))
-      }
-    }
-    showTestResult('test-conn-success', false)
+    await testConnection(provider, apiKey, model)
+    if (provider === editingProvider) showTestResult('test-conn-success', false)
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
-    showTestResult('test-conn-no-key', true, msg)
+    if (provider === editingProvider) showTestResult('test-conn-no-key', true, msg)
   } finally {
     testConnBtn.disabled = false
   }
 })
 
 // ── Scan models ───────────────────────────────────────────
-
-async function fetchModelIds(provider: AIProvider, apiKey: string): Promise<string[]> {
-  if (provider === 'claude') {
-    const res = await fetch('https://api.anthropic.com/v1/models', {
-      headers: {
-        'x-api-key': apiKey,
-        'anthropic-version': '2023-06-01',
-      },
-    })
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}))
-      throw new Error(err?.error?.message ?? `HTTP ${res.status}`)
-    }
-    const data = await res.json() as { data: { id: string }[] }
-    return data.data.map((m) => m.id)
-  }
-
-  const res = await fetch('https://api.openai.com/v1/models', {
-    headers: { Authorization: `Bearer ${apiKey}` },
-  })
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}))
-    throw new Error(err?.error?.message ?? `HTTP ${res.status}`)
-  }
-  const data = await res.json() as { data: { id: string }[] }
-  // Filter to only chat-capable models
-  return data.data
-    .map((m) => m.id)
-    .filter((id) => id.startsWith('gpt-') || /^o\d/.test(id))
-    .sort()
-}
 
 /** Bumped per scan so a slow response cannot overwrite a newer one. */
 let scanRun = 0
@@ -1144,13 +1540,13 @@ async function scanModels(provider: AIProvider, apiKey: string, silent: boolean)
   scanResult.style.color = ''
 
   try {
-    const modelIds = await fetchModelIds(provider, apiKey)
-    if (run !== scanRun) return
+    const models = await listTextModels(provider, apiKey)
+    // Keep the result even if the user moved on — switching back should not rescan.
+    scannedModels[provider] = models
+    if (run !== scanRun || provider !== editingProvider) return
 
-    scannedModels[provider] = modelIds
-    setComboboxOptions(provider)
-
-    scanResult.textContent = t['scan-success'].replace('{n}', String(modelIds.length))
+    refreshModelField()
+    scanResult.textContent = t['scan-success'].replace('{n}', String(models.length))
     scanResult.style.color = 'var(--success)'
   } catch (err) {
     // An automatic scan runs without being asked for — a half-typed or wrong
@@ -1176,7 +1572,7 @@ const autoScanned = new Set<string>()
 let autoScanTimer: number | undefined
 
 function autoScanModels(): void {
-  const provider = getCurrentProvider()
+  const provider = editingProvider
   const apiKey = apiKeyInput.value.trim()
   if (apiKey.length < MIN_API_KEY_LENGTH) return
 
@@ -1192,10 +1588,8 @@ function scheduleAutoScan(delay = 700): void {
   autoScanTimer = window.setTimeout(autoScanModels, delay)
 }
 
-apiKeyInput.addEventListener('input', () => scheduleAutoScan())
-
 scanModelsBtn.addEventListener('click', () => {
-  const provider = getCurrentProvider()
+  const provider = editingProvider
   const apiKey = apiKeyInput.value.trim()
   autoScanned.add(`${provider}:${apiKey}`)
   void scanModels(provider, apiKey, false)
@@ -1211,5 +1605,5 @@ function showVersion(): void {
 
 renderUILanguageOptions()
 showVersion()
-loadSettings().then(() => autoScanModels())
+void loadSettings()
 initRevealButtons()

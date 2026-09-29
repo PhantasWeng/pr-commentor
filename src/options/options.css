@@ -434,59 +434,198 @@ select {
 
 /* ── Provider radio cards ────────────────── */
 
-.provider-group {
+/* ── Provider list + panel ────────────────── */
+
+[hidden] { display: none !important; }
+
+.provider-layout {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  grid-template-columns: 196px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
 }
 
-.provider-option { cursor: pointer; display: block; }
-
-.provider-option input[type='radio'] {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.provider-label {
+.provider-list {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 1px;
-  padding: 10px 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  transition: border-color var(--transition), background var(--transition), box-shadow var(--transition);
-  background: var(--surface);
-  text-align: center;
+  gap: 6px;
 }
 
-.provider-option:hover .provider-label {
+.provider-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--transition), background var(--transition), box-shadow var(--transition);
+}
+
+.provider-item:hover {
   border-color: var(--border-hover);
   background: #fafafa;
 }
 
-.provider-option input:checked ~ .provider-label {
+.provider-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.provider-item--selected,
+.provider-item--selected:hover {
   border-color: var(--accent);
   background: var(--accent-bg);
   box-shadow: 0 0 0 1px var(--accent);
+}
+
+.provider-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
 }
 
 .provider-name {
   font-size: 13px;
   font-weight: 600;
   color: var(--text);
-  transition: color var(--transition);
 }
 
-.provider-option input:checked ~ .provider-label .provider-name {
-  color: var(--accent);
-}
+.provider-item--selected .provider-name { color: var(--accent); }
 
 .provider-sub {
   font-size: 11px;
   color: var(--text-muted);
 }
+
+.provider-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.provider-status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--border-hover);
+}
+
+.provider-status--ok { color: var(--text-secondary); }
+.provider-status--ok::before { background: var(--success); }
+
+.provider-model {
+  max-width: 100%;
+  font-family: 'Geist Mono', ui-monospace, monospace;
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.active-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.active-badge--sm {
+  padding: 1px 6px;
+  font-size: 10.5px;
+}
+
+.provider-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+  margin-bottom: 16px;
+}
+
+.provider-panel-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-right: auto;
+}
+
+.provider-panel-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.provider-panel-vendor {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 639px) {
+  .provider-layout { grid-template-columns: 1fr; }
+  .provider-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .provider-model { display: none; }
+}
+
+/* ── Model tiers ─────────────────────────── */
+
+.tier-group {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.tier-chip {
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-family: 'Geist', sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: border-color var(--transition), background var(--transition), color var(--transition);
+}
+
+.tier-chip:hover:not(:disabled) {
+  border-color: var(--border-hover);
+  color: var(--text);
+}
+
+.tier-chip--active,
+.tier-chip--active:hover:not(:disabled) {
+  border-color: var(--accent-border);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.tier-chip:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.hint--warn { color: #b45309; }
 
 /* ── Style radio cards ───────────────────── */
 
@@ -619,7 +758,7 @@ select {
   top: calc(100% + 5px);
   left: 0;
   right: 0;
-  max-height: 232px;
+  max-height: 320px;
   overflow-y: auto;
   padding: 4px;
   list-style: none;
@@ -674,6 +813,50 @@ select {
   background: none;
   color: var(--accent);
   font-weight: 600;
+}
+
+.combobox-group {
+  padding: 8px 9px 3px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+  list-style: none;
+}
+
+.combobox-group:first-child { padding-top: 4px; }
+
+.model-badges {
+  display: inline-flex;
+  gap: 4px;
+  flex: none;
+  margin-left: auto;
+}
+
+.model-badge {
+  padding: 0 6px;
+  border-radius: 999px;
+  font-family: 'Geist', sans-serif;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 17px;
+  background: #f4f4f5;
+  color: var(--text-secondary);
+}
+
+.model-badge--best      { background: #ede9fe; color: #6d28d9; }
+.model-badge--balanced  { background: var(--accent-bg); color: var(--info-text); }
+.model-badge--fast      { background: #dcfce7; color: #15803d; }
+.model-badge--reasoning { background: #fef3c7; color: #b45309; }
+
+.combobox-toggle {
+  justify-content: center;
+  margin-top: 2px;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 4px 4px;
+  font-family: 'Geist', sans-serif;
+  font-size: 12px;
+  color: var(--text-secondary);
 }
 
 .combobox-empty {
@@ -901,7 +1084,7 @@ select {
 
 .page-header { animation: fadeUp 0.3s ease both; }
 .card        { animation: fadeUp 0.3s ease both; }
-.grid-2 > .card:nth-child(1) { animation-delay: 0.04s; }
-.grid-2 > .card:nth-child(2) { animation-delay: 0.08s; }
+form > .card:nth-of-type(1)  { animation-delay: 0.04s; }
+form > .card:nth-of-type(2)  { animation-delay: 0.08s; }
 form > .card                 { animation-delay: 0.12s; }
 .actions                     { animation: fadeUp 0.3s 0.16s ease both; }

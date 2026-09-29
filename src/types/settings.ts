@@ -1,4 +1,6 @@
-export type AIProvider = 'claude' | 'openai'
+export type AIProvider = 'claude' | 'openai' | 'gemini'
+
+export const AI_PROVIDERS: readonly AIProvider[] = ['claude', 'openai', 'gemini']
 export type ResponseLanguage =
   | 'english'
   | 'traditional-chinese'
@@ -35,11 +37,17 @@ export type UILanguage =
   | 'turkish'
   | 'dutch'
 
+/** Each provider keeps its own key and model, so switching providers loses nothing. */
+export interface ProviderConfig {
+  apiKey: string
+  model: string
+}
+
 export interface ExtensionSettings {
   githubToken: string
+  /** The provider the GitHub buttons use. */
   aiProvider: AIProvider
-  aiApiKey: string
-  aiModel: string
+  providers: Record<AIProvider, ProviderConfig>
   responseLanguage: ResponseLanguage
   outputStyle: OutputStyle
   titlePrompt: string
@@ -48,15 +56,19 @@ export interface ExtensionSettings {
 }
 
 export const DEFAULT_MODEL: Record<AIProvider, string> = {
-  claude: 'claude-sonnet-4-6',
-  openai: 'gpt-4o',
+  claude: 'claude-sonnet-5-5',
+  openai: 'gpt-5-mini',
+  gemini: 'gemini-2.5-flash',
 }
 
 export const DEFAULT_SETTINGS: ExtensionSettings = {
   githubToken: '',
   aiProvider: 'claude',
-  aiApiKey: '',
-  aiModel: DEFAULT_MODEL.claude,
+  providers: {
+    claude: { apiKey: '', model: DEFAULT_MODEL.claude },
+    openai: { apiKey: '', model: DEFAULT_MODEL.openai },
+    gemini: { apiKey: '', model: DEFAULT_MODEL.gemini },
+  },
   responseLanguage: 'english',
   outputStyle: 'summary',
   titlePrompt: '',

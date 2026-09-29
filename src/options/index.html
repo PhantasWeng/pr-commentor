@@ -33,73 +33,71 @@
       <main>
         <form id="settings-form" novalidate>
 
-          <div class="grid-2">
-
-            <section class="card">
-              <div class="card-header">
-                <h2 data-i18n="github-section">GitHub</h2>
-              </div>
-              <div class="card-body">
-                <div class="field">
-                  <label for="github-token" data-i18n="github-token-label">Personal Access Token</label>
-                  <p class="hint">
-                    <span data-i18n="github-hint">Scope required:</span> <code>repo</code> ·
-                    <a href="https://github.com/settings/tokens/new?scopes=repo&description=PR+Commentor" target="_blank" rel="noopener" data-i18n="create-token-link">Create token →</a>
-                  </p>
-                  <div class="input-reveal">
-                    <input type="password" id="github-token" name="githubToken" placeholder="ghp_…" autocomplete="off" />
-                    <button type="button" class="reveal-btn" aria-label="Toggle visibility" data-target="github-token"></button>
-                  </div>
-                  <div class="callout">
-                    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                      <path fill-rule="evenodd" clip-rule="evenodd" d="M8 1.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM0 8a8 8 0 1116 0A8 8 0 010 8zm9 3a1 1 0 11-2 0 1 1 0 012 0zm-.25-6.25a.75.75 0 00-1.5 0v3.5a.75.75 0 001.5 0v-3.5z" fill="currentColor"/>
-                    </svg>
-                    <p data-i18n="callout-text">Classic token recommended — Fine-grained tokens require org admin approval. Classic tokens work immediately.</p>
-                  </div>
+          <section class="card">
+            <div class="card-header">
+              <h2 data-i18n="github-section">GitHub</h2>
+            </div>
+            <div class="card-body">
+              <div class="field">
+                <label for="github-token" data-i18n="github-token-label">Personal Access Token</label>
+                <p class="hint">
+                  <span data-i18n="github-hint">Scope required:</span> <code>repo</code> ·
+                  <a href="https://github.com/settings/tokens/new?scopes=repo&description=PR+Commentor" target="_blank" rel="noopener" data-i18n="create-token-link">Create token →</a>
+                </p>
+                <div class="input-reveal">
+                  <input type="password" id="github-token" name="githubToken" placeholder="ghp_…" autocomplete="off" />
+                  <button type="button" class="reveal-btn" aria-label="Toggle visibility" data-target="github-token"></button>
+                </div>
+                <div class="callout">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path fill-rule="evenodd" clip-rule="evenodd" d="M8 1.5a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM0 8a8 8 0 1116 0A8 8 0 010 8zm9 3a1 1 0 11-2 0 1 1 0 012 0zm-.25-6.25a.75.75 0 00-1.5 0v3.5a.75.75 0 001.5 0v-3.5z" fill="currentColor"/>
+                  </svg>
+                  <p data-i18n="callout-text">Classic token recommended — Fine-grained tokens require org admin approval. Classic tokens work immediately.</p>
                 </div>
               </div>
-            </section>
+            </div>
+          </section>
 
-            <section class="card card--overflow">
-              <div class="card-header">
-                <h2 data-i18n="ai-section">AI Provider</h2>
-              </div>
-              <div class="card-body">
-                <div class="field">
-                  <label data-i18n="provider-label">Provider</label>
-                  <div class="provider-group">
-                    <label class="provider-option">
-                      <input type="radio" name="aiProvider" value="claude" />
-                      <span class="provider-label">
-                        <span class="provider-name">Claude</span>
-                        <span class="provider-sub">Anthropic</span>
-                      </span>
-                    </label>
-                    <label class="provider-option">
-                      <input type="radio" name="aiProvider" value="openai" />
-                      <span class="provider-label">
-                        <span class="provider-name">GPT</span>
-                        <span class="provider-sub">OpenAI</span>
-                      </span>
-                    </label>
+          <section class="card card--overflow">
+            <div class="card-header">
+              <h2 data-i18n="ai-section">AI Provider</h2>
+            </div>
+            <div class="card-body provider-layout">
+              <div class="provider-list" id="provider-list" role="tablist" aria-orientation="vertical" aria-label="AI providers"></div>
+
+              <div class="provider-panel" id="provider-panel" role="tabpanel">
+                <div class="provider-panel-head">
+                  <div class="provider-panel-title">
+                    <span class="provider-panel-name" id="provider-panel-name"></span>
+                    <span class="provider-panel-vendor" id="provider-panel-vendor"></span>
                   </div>
+                  <span class="active-badge" id="active-badge" data-i18n="provider-active">Active</span>
+                  <button type="button" id="use-provider-btn" class="btn-secondary" data-i18n="provider-set-active">Use this provider</button>
                 </div>
+
                 <div class="field">
                   <label for="ai-api-key" data-i18n="api-key-label">API Key</label>
+                  <p class="hint">
+                    <a id="api-key-link" href="#" target="_blank" rel="noopener" data-i18n="get-key-link">Get API key →</a>
+                  </p>
                   <div class="input-reveal">
-                    <input type="password" id="ai-api-key" name="aiApiKey" placeholder="sk-ant-… or sk-…" autocomplete="off" />
+                    <input type="password" id="ai-api-key" autocomplete="off" />
                     <button type="button" class="reveal-btn" aria-label="Toggle visibility" data-target="ai-api-key"></button>
                   </div>
                 </div>
+
                 <div class="field">
                   <label for="ai-model" data-i18n="model-label">Model</label>
-                  <p class="hint" id="model-hint"></p>
+                  <div class="tier-group" id="tier-group" role="group" aria-label="Model tier">
+                    <button type="button" class="tier-chip" data-tier="fast" aria-pressed="false" data-i18n="tier-fast">Fast</button>
+                    <button type="button" class="tier-chip" data-tier="balanced" aria-pressed="false" data-i18n="tier-balanced">Balanced</button>
+                    <button type="button" class="tier-chip" data-tier="best" aria-pressed="false" data-i18n="tier-best">Best</button>
+                  </div>
                   <div class="input-with-btn">
                     <div class="combobox" id="model-combobox">
                       <input
                         type="text"
                         id="ai-model"
-                        name="aiModel"
                         autocomplete="off"
                         spellcheck="false"
                         role="combobox"
@@ -122,16 +120,17 @@
                       <span data-i18n="scan-btn">Scan</span>
                     </button>
                   </div>
+                  <p class="hint" id="model-hint" aria-live="polite"></p>
                   <p class="hint" id="scan-result"></p>
                 </div>
+
                 <div class="field field--test">
                   <button type="button" id="test-conn-btn" class="btn-secondary" data-i18n="test-conn-btn">Test Connection</button>
                   <span id="test-conn-result" class="test-result"></span>
                 </div>
               </div>
-            </section>
-
-          </div>
+            </div>
+          </section>
 
           <section class="card">
             <div class="card-header">
