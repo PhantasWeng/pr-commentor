@@ -99,7 +99,7 @@ npm run build
 
 The settings page opens automatically on first install. You can reopen it anytime by clicking the extension icon.
 
-![Settings page — GitHub token and AI provider](./documents/pr-commentor3.jpg)
+![Connections page — API keys and models for each AI provider](./documents/pr-commentor3.jpg)
 
 ### 1. GitHub Personal Access Token
 
@@ -126,7 +126,7 @@ Click **Test Connection** to confirm everything is working.
 
 ### 3. Output Preferences
 
-![Settings page — Output style, language, and custom instructions](./documents/pr-commentor4.jpg)
+![Writing page — Templates, shared rules, and a live try-out](./documents/pr-commentor4.jpg)
 
 | Setting | Options |
 |---|---|
@@ -140,7 +140,7 @@ Click **Save settings** when done.
 
 ## Usage
 
-![Generate Title and Generate Description buttons in the GitHub PR UI](./documents/pr-commentor2.jpg)
+![Generate Title and Generate Description buttons with the template menu on a pull request page](./documents/pr-commentor2.jpg)
 
 ### Generate a PR Description
 

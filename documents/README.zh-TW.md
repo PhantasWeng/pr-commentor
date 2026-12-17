@@ -98,7 +98,7 @@ npm run build
 
 擴充功能安裝後會自動開啟設定頁面，之後可隨時點擊擴充功能圖示重新開啟。
 
-![設定頁面 — GitHub Token 與 AI 服務設定](./pr-commentor3.jpg)
+![連線頁面 — 各家 AI 提供商的金鑰與模型](./pr-commentor3.jpg)
 
 ### 1. GitHub Personal Access Token
 
@@ -124,7 +124,7 @@ npm run build
 
 ### 3. 輸出偏好
 
-![設定頁面 — 輸出格式、語言與自訂指令](./pr-commentor4.jpg)
+![撰寫頁面 — Template、共用規則與試生成](./pr-commentor4.jpg)
 
 | 設定 | 選項 |
 |---|---|
@@ -138,7 +138,7 @@ npm run build
 
 ## 使用方式
 
-![GitHub PR 頁面上的 Generate Title 與 Generate Description 按鈕](./pr-commentor2.jpg)
+![PR 頁面上的 Generate Title、Generate Description 按鈕與 Template 選單](./pr-commentor2.jpg)
 
 ### 生成 PR 描述
 

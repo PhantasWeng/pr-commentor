@@ -148,7 +148,7 @@ export function WritePage({ workspace }: { workspace: Workspace }) {
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto md:flex-row lg:overflow-hidden">
-        <aside className="flex shrink-0 flex-col gap-0.5 border-b p-2.5 md:w-58 md:overflow-y-auto md:border-r md:border-b-0">
+        <aside className="flex shrink-0 flex-col gap-0.5 border-b p-2.5 md:w-64 md:overflow-y-auto md:border-r md:border-b-0">
           <ListItem selected={onRules} unsaved={rulesKey(kind) in drafts} onClick={() => workspace.select(kind, 'rules')}>
             {t('rules')}
             <span className="block truncate text-xs font-normal text-muted-foreground">{t(rules.trim() ? 'rules-hint' : 'rules-empty')}</span>

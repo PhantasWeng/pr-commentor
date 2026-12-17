@@ -36,7 +36,7 @@ const EN_TRANSLATIONS = {
   'kind-title': 'Title',
   'saved': 'Saved',
   'rules': 'Shared rules',
-  'rules-hint': 'Written by you, used by every template',
+  'rules-hint': 'Yours, for every template',
   'rules-help': 'Your own instructions, previously called Custom Instructions. Sent to the AI with whichever template you use.',
   'rules-empty': 'Optional. Nothing here yet',
   'template-help-description': 'Describe the format you want. Markdown headings work.',
