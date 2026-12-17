@@ -1,14 +1,8 @@
-import { injectButton } from './button'
+import { processToolbars } from './button'
 import { injectTitleButton, processTitleInputs, TITLE_SELECTORS } from './title-button'
 
 let observer: MutationObserver | null = null
 let editClickListenerAdded = false
-
-function processToolbars(): void {
-  document.querySelectorAll('markdown-toolbar').forEach((toolbar) => {
-    injectButton(toolbar)
-  })
-}
 
 // GitHub's React UI shows the title input only after clicking the "Edit" button.
 // Since React doesn't use `hidden` attribute toggling, we use click delegation instead.
@@ -29,7 +23,7 @@ function setupEditButtonListener(): void {
 }
 
 export function initObserver(): void {
-  processToolbars()
+  processToolbars(document)
   processTitleInputs()
 
   // Intercept Edit button clicks to catch the title input appearing in React UI
@@ -45,15 +39,7 @@ export function initObserver(): void {
       for (const node of mutation.addedNodes) {
         if (!(node instanceof Element)) continue
 
-        // The added node itself might be a toolbar
-        if (node.tagName === 'MARKDOWN-TOOLBAR') {
-          injectButton(node)
-        }
-
-        // Or it might contain toolbars as descendants
-        node.querySelectorAll('markdown-toolbar').forEach((toolbar) => {
-          injectButton(toolbar)
-        })
+        processToolbars(node)
 
         // Check for title inputs dynamically added to the page
         for (const sel of TITLE_SELECTORS) {
