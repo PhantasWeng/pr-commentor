@@ -2,18 +2,26 @@ export type TemplateKind = 'title' | 'description'
 
 export const TEMPLATE_KINDS: readonly TemplateKind[] = ['title', 'description']
 
-/** Output-format instructions for one kind of text. Built-in templates cannot be edited. */
+/** Output-format instructions for one kind of text. */
 export interface Template {
   id: string
   kind: TemplateKind
   name: string
   body: string
+  /** Cannot be deleted, but can be edited and restored. */
   builtin?: boolean
 }
 
+export interface StoredTemplate extends Template {
+  /** False when hidden: kept, but left out of the menu on the PR page. */
+  enabled: boolean
+  /** A built-in template that no longer has its original text. */
+  modified: boolean
+}
+
 export interface TemplateState {
-  templates: Record<TemplateKind, Template[]>
-  /** Always the id of a template in the list above. */
+  templates: Record<TemplateKind, StoredTemplate[]>
+  /** Always the id of a template in the list above, and an enabled one if there is any. */
   active: Record<TemplateKind, string>
 }
 
@@ -26,7 +34,7 @@ export const BUILTIN_TEMPLATES: Record<TemplateKind, Template[]> = {
     {
       id: 'builtin-title',
       kind: 'title',
-      name: 'Default',
+      name: 'Standard',
       builtin: true,
       body: 'The title must be ≤72 characters, use imperative mood (e.g. "Add", "Fix", "Update"), and accurately describe the main purpose of the changes.',
     },

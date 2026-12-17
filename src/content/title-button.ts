@@ -1,4 +1,4 @@
-import { createSplitButton } from './split-button'
+import { createButtonHost } from './inject'
 
 const TITLE_INJECTED_ATTR = 'data-pr-commentor-title-injected'
 
@@ -20,7 +20,7 @@ export function injectTitleButton(input: HTMLInputElement): void {
   if (input.hasAttribute(TITLE_INJECTED_ATTR)) return
   input.setAttribute(TITLE_INJECTED_ATTR, 'true')
 
-  input.insertAdjacentElement('afterend', createSplitButton('title', (text) => {
+  input.insertAdjacentElement('afterend', createButtonHost('title', (text) => {
     input.value = text.trim()
     input.dispatchEvent(new Event('input', { bubbles: true }))
     input.dispatchEvent(new Event('change', { bubbles: true }))

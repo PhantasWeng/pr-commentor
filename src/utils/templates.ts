@@ -1,6 +1,6 @@
 import {
   BUILTIN_TEMPLATES, PER_COMMIT_TEMPLATE_ID, SUMMARY_TEMPLATE_ID,
-  Template, TemplateKind, TemplateState, TEMPLATE_KINDS,
+  StoredTemplate, Template, TemplateKind, TemplateState, TEMPLATE_KINDS,
 } from '../types/templates'
 import { getSettings } from './storage'
 
@@ -8,18 +8,25 @@ import { getSettings } from './storage'
 // separate from the settings. The active ids are separate too: they change from the PR page.
 const TEMPLATE_PREFIX = 'pr_commentor_template:'
 const ACTIVE_PREFIX = 'pr_commentor_active_template:'
+const DISABLED_PREFIX = 'pr_commentor_disabled_template:'
 
-type StoredTemplate = Omit<Template, 'id' | 'builtin'> & { createdAt: number }
+/** An edited built-in template is stored the same way, under its built-in id. */
+type TemplateItem = Omit<Template, 'id' | 'builtin'> & { createdAt: number }
 
 export class TemplateTooLongError extends Error {}
 
 export async function getTemplateState(): Promise<TemplateState> {
   const [items, settings] = await Promise.all([chrome.storage.sync.get(null), getSettings()])
 
-  const custom = Object.entries(items)
-    .filter(([key]) => key.startsWith(TEMPLATE_PREFIX))
-    .map(([key, value]) => ({ ...(value as StoredTemplate), id: key.slice(TEMPLATE_PREFIX.length) }))
-    .sort((a, b) => a.createdAt - b.createdAt)
+  const item = (id: string) => items[TEMPLATE_PREFIX + id] as TemplateItem | undefined
+  const enabled = (id: string) => !(DISABLED_PREFIX + id in items)
+
+  const builtinIds = new Set(TEMPLATE_KINDS.flatMap((kind) => BUILTIN_TEMPLATES[kind].map((t) => t.id)))
+  const custom = Object.keys(items)
+    .filter((key) => key.startsWith(TEMPLATE_PREFIX))
+    .map((key) => key.slice(TEMPLATE_PREFIX.length))
+    .filter((id) => !builtinIds.has(id))
+    .sort((a, b) => item(a)!.createdAt - item(b)!.createdAt)
 
   const fallback: Record<TemplateKind, string> = {
     title: BUILTIN_TEMPLATES.title[0].id,
@@ -29,14 +36,22 @@ export async function getTemplateState(): Promise<TemplateState> {
 
   const state = { templates: {}, active: {} } as TemplateState
   for (const kind of TEMPLATE_KINDS) {
-    const list = [
-      ...BUILTIN_TEMPLATES[kind],
-      ...custom.filter((t) => t.kind === kind).map(({ id, name, body }) => ({ id, kind, name, body })),
+    const list: StoredTemplate[] = [
+      ...BUILTIN_TEMPLATES[kind].map((original) => {
+        const { name, body } = item(original.id) ?? original
+        const modified = name !== original.name || body !== original.body
+        return { ...original, name, body, modified, enabled: enabled(original.id) }
+      }),
+      ...custom
+        .filter((id) => item(id)!.kind === kind)
+        .map((id) => ({ id, kind, name: item(id)!.name, body: item(id)!.body, modified: false, enabled: enabled(id) })),
     ]
-    const stored = items[ACTIVE_PREFIX + kind] as string | undefined
     state.templates[kind] = list
-    // The stored id may point to a template deleted on another device
-    state.active[kind] = list.some((t) => t.id === stored) ? stored! : fallback[kind]
+
+    // The picked template may have been disabled, or deleted on another device
+    const candidates = [items[ACTIVE_PREFIX + kind], fallback[kind]]
+    const usable = list.filter((t) => t.enabled)
+    state.active[kind] = candidates.find((id) => usable.some((t) => t.id === id)) ?? usable[0]?.id ?? fallback[kind]
   }
   return state
 }
@@ -50,11 +65,11 @@ export async function setActiveTemplate(kind: TemplateKind, id: string): Promise
   await chrome.storage.sync.set({ [ACTIVE_PREFIX + kind]: id })
 }
 
-/** Create or update a custom template. */
+/** Create a template, or update one. */
 export async function saveTemplate({ id, kind, name, body }: Template): Promise<void> {
   const key = TEMPLATE_PREFIX + id
-  const existing = (await chrome.storage.sync.get(key))[key] as StoredTemplate | undefined
-  const stored: StoredTemplate = { kind, name, body, createdAt: existing?.createdAt ?? Date.now() }
+  const existing = (await chrome.storage.sync.get(key))[key] as TemplateItem | undefined
+  const stored: TemplateItem = { kind, name, body, createdAt: existing?.createdAt ?? Date.now() }
 
   // The quota counts the key plus the JSON-encoded value
   const bytes = new TextEncoder().encode(key + JSON.stringify(stored)).length
@@ -64,10 +79,22 @@ export async function saveTemplate({ id, kind, name, body }: Template): Promise<
 }
 
 export async function deleteTemplate(id: string): Promise<void> {
+  await chrome.storage.sync.remove([TEMPLATE_PREFIX + id, DISABLED_PREFIX + id])
+}
+
+/** Give a built-in template its original text back. */
+export async function restoreTemplate(id: string): Promise<void> {
   await chrome.storage.sync.remove(TEMPLATE_PREFIX + id)
 }
 
-/** Whether a chrome.storage change touches the templates or which one is active. */
+export async function setTemplateEnabled(id: string, enabled: boolean): Promise<void> {
+  if (enabled) await chrome.storage.sync.remove(DISABLED_PREFIX + id)
+  else await chrome.storage.sync.set({ [DISABLED_PREFIX + id]: true })
+}
+
+/** Whether a chrome.storage change affects getTemplateState(). */
 export function isTemplateChange(changes: Record<string, chrome.storage.StorageChange>): boolean {
-  return Object.keys(changes).some((key) => key.startsWith(TEMPLATE_PREFIX) || key.startsWith(ACTIVE_PREFIX))
+  return Object.keys(changes).some((key) =>
+    [TEMPLATE_PREFIX, ACTIVE_PREFIX, DISABLED_PREFIX].some((prefix) => key.startsWith(prefix))
+  )
 }

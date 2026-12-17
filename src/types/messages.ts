@@ -1,12 +1,16 @@
 import { UILanguage } from './settings'
 import { TemplateKind, TemplateState } from './templates'
 
-export interface GeneratePayload {
+/** A PR, or a branch comparison that may become one. */
+export interface PageTarget {
   owner: string
   repo: string
   pullNumber?: number  // set on /pull/* pages
   base?: string        // set on /compare/* pages
   head?: string        // set on /compare/* pages
+}
+
+export interface GeneratePayload extends PageTarget {
   /** One-time instructions typed on the PR page, applied after the template. */
   instruction?: string
 }

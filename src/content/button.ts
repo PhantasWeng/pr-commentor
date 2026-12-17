@@ -1,5 +1,5 @@
 import { EditorTarget, findEditor, setEditorText } from './editor'
-import { createSplitButton } from './split-button'
+import { createButtonHost } from './inject'
 
 const INJECTED_ATTR = 'data-pr-commentor-injected'
 
@@ -46,7 +46,7 @@ function injectReactButton(toolbar: HTMLElement): void {
 
 /** `getEditor` runs on every write: the editor may be re-mounted while the request is running. */
 function createButton(getEditor: () => EditorTarget | null): HTMLElement {
-  return createSplitButton('description', (text) => {
+  return createButtonHost('description', (text) => {
     const editor = getEditor()
     if (!editor) throw new Error('Could not find the description editor. Nothing was written.')
     setEditorText(editor, text)
