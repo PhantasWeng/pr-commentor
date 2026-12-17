@@ -207,24 +207,6 @@ form {
   gap: 16px;
 }
 
-.grid-2 {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 16px;
-}
-
-@media (min-width: 640px) {
-  .grid-2 { grid-template-columns: 1fr 1fr; align-items: start; }
-}
-
-@media (min-width: 480px) {
-  .grid-2--sm { grid-template-columns: 1fr 1fr; align-items: start; }
-}
-
-.grid-2--sm {
-  margin-bottom: 18px;
-}
-
 @media (max-width: 639px) {
   .page-header {
     align-items: flex-start;
@@ -627,78 +609,36 @@ select {
 
 .hint--warn { color: #b45309; }
 
-/* ── Style radio cards ───────────────────── */
+/* ── Templates ───────────────────────────── */
 
-.style-group { display: flex; flex-direction: column; gap: 7px; }
+#templates { scroll-margin-top: 16px; }
 
-.style-option { cursor: pointer; display: block; }
+.template-layout { margin-top: 12px; }
+.template-layout .provider-list { grid-template-columns: 1fr; }
+.template-layout .provider-name { min-width: 0; overflow-wrap: anywhere; }
 
-.style-option input[type='radio'] {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
+.template-add {
+  width: 100%;
+  margin-top: 4px;
 }
 
-.style-label {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  transition: border-color var(--transition), background var(--transition), box-shadow var(--transition);
-  background: var(--surface);
-  position: relative;
-}
-
-/* Selection indicator */
-.style-label::after {
-  content: '';
-  position: absolute;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 1.5px solid var(--border);
-  background: var(--surface);
-  transition: border-color var(--transition), background var(--transition);
-}
-
-.style-option:hover .style-label {
-  border-color: var(--border-hover);
+.template-layout input:read-only,
+.template-layout textarea:read-only {
+  color: var(--text-secondary);
   background: #fafafa;
 }
 
-.style-option input:checked ~ .style-label {
-  border-color: var(--accent);
-  background: var(--accent-bg);
-  box-shadow: 0 0 0 1px var(--accent);
+#tpl-title-note { margin: 6px 0 0; }
+
+.template-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.style-option input:checked ~ .style-label::after {
-  border-color: var(--accent);
-  background: var(--accent);
-}
-
-.style-title {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text);
-  padding-right: 24px;
-  transition: color var(--transition);
-}
-
-.style-option input:checked ~ .style-label .style-title {
-  color: var(--accent);
-}
-
-.style-desc {
-  font-size: 12px;
-  color: var(--text-muted);
-  line-height: 1.4;
-  padding-right: 24px;
+.template-error {
+  margin: 8px 0 0;
+  color: var(--error);
 }
 
 /* ── Input with inline button ────────────── */
@@ -890,6 +830,15 @@ select {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+.btn-secondary--primary,
+.btn-secondary--primary:hover {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.btn-secondary--danger { color: var(--error); }
 
 .btn-secondary--icon {
   display: inline-flex;

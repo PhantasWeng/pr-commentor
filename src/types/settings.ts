@@ -49,6 +49,7 @@ export interface ExtensionSettings {
   aiProvider: AIProvider
   providers: Record<AIProvider, ProviderConfig>
   responseLanguage: ResponseLanguage
+  /** v1.3.0 and earlier. Now only the default description template until one is picked. */
   outputStyle: OutputStyle
   titlePrompt: string
   summaryPrompt: string

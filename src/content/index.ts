@@ -1,7 +1,10 @@
 import './content.css'
 import { initObserver, disconnectObserver } from './observer'
+import { clearOnPageChange } from './one-time'
+import { closePopover, popoverAnchor } from './popover'
 
 function init(): void {
+  clearOnPageChange()
   const href = window.location.href
   const isPR = /github\.com\/[^/]+\/[^/]+\/pull\/\d+/.test(href)
   const isCompare = /github\.com\/[^/]+\/[^/]+\/compare\//.test(href)
@@ -14,6 +17,7 @@ init()
 
 function reinit(): void {
   disconnectObserver()
+  if (!popoverAnchor()?.isConnected) closePopover()
   init()
 }
 

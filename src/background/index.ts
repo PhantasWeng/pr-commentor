@@ -1,7 +1,9 @@
-import { ExtensionMessage, MessageResponse, GenerateTitlePayload } from '../types/messages'
+import { ExtensionMessage, MessageResponse, GeneratePayload, MenuData } from '../types/messages'
 import { GitHubPR, GitHubCommit, GitHubFile } from '../types/github'
-import { ExtensionSettings, OutputStyle, ResponseLanguage, DEFAULT_MODEL } from '../types/settings'
+import { ExtensionSettings, ResponseLanguage, DEFAULT_MODEL } from '../types/settings'
+import { SUMMARY_TEMPLATE_ID, Template, TemplateKind } from '../types/templates'
 import { getSettings } from '../utils/storage'
+import { getActiveTemplate, getTemplateState, setActiveTemplate } from '../utils/templates'
 import { generateText } from '../providers'
 import { PROVIDER_META } from '../providers/catalog'
 
@@ -73,30 +75,55 @@ chrome.action.onClicked.addListener(() => {
 })
 
 chrome.runtime.onMessage.addListener(
-  (message: ExtensionMessage, _sender, sendResponse: (response: MessageResponse) => void) => {
-    if (message.type === 'GENERATE_SUMMARY') {
-      handleGenerateSummary(message.payload)
-        .then((data) => sendResponse({ success: true, data }))
-        .catch((err: Error) => sendResponse({ success: false, error: err.message }))
-      return true // Keep async channel open
-    }
-    if (message.type === 'GENERATE_TITLE') {
-      handleGenerateTitle(message.payload)
-        .then((data) => sendResponse({ success: true, data }))
-        .catch((err: Error) => sendResponse({ success: false, error: err.message }))
-      return true
-    }
-    return false
+  (message: ExtensionMessage, sender, sendResponse: (response: MessageResponse) => void) => {
+    const result = handleMessage(message, sender)
+    if (!result) return false
+
+    result
+      .then((data) => sendResponse({ success: true, data }))
+      .catch((err: Error) => sendResponse({ success: false, error: err.message }))
+    return true // Keep async channel open
   }
 )
 
-async function handleGenerateSummary(payload: {
-  owner: string
-  repo: string
-  pullNumber?: number
-  base?: string
-  head?: string
-}): Promise<string> {
+function handleMessage(message: ExtensionMessage, sender: chrome.runtime.MessageSender): Promise<unknown> | null {
+  switch (message.type) {
+    case 'GENERATE_SUMMARY':
+      return handleGenerateSummary(message.payload)
+    case 'GENERATE_TITLE':
+      return handleGenerateTitle(message.payload)
+    case 'GET_MENU':
+      return getMenuData()
+    case 'SET_ACTIVE_TEMPLATE':
+      return setActiveTemplate(message.payload.kind, message.payload.id).then(() => null)
+    case 'OPEN_TEMPLATE_SETTINGS':
+      return openTemplateSettings(message.payload.kind, sender.tab).then(() => null)
+    default:
+      return null
+  }
+}
+
+async function getMenuData(): Promise<MenuData> {
+  const [state, { uiLanguage }] = await Promise.all([getTemplateState(), getSettings()])
+  return { ...state, uiLanguage }
+}
+
+/** Open the options page at its template section, next to the PR tab. */
+async function openTemplateSettings(kind: TemplateKind, from?: chrome.tabs.Tab): Promise<void> {
+  const page = chrome.runtime.getManifest().options_ui!.page!
+  await chrome.tabs.create({
+    url: chrome.runtime.getURL(`${page}#templates-${kind}`),
+    index: from ? from.index + 1 : undefined,
+  })
+}
+
+/** Added last so it wins over the template and the saved custom instructions. */
+function oneTimeSection(instruction: string | undefined): string {
+  if (!instruction) return ''
+  return `\n\n## One-time Instructions\nIf these conflict with anything above, follow these.\n${instruction}`
+}
+
+async function handleGenerateSummary(payload: GeneratePayload): Promise<string> {
   const settings = await getSettings()
 
   if (!settings.githubToken) {
@@ -138,7 +165,8 @@ async function handleGenerateSummary(payload: {
     throw new Error('Invalid payload: must provide pullNumber or head.')
   }
 
-  const prompt = buildPrompt(pr, commits, files, settings.responseLanguage, settings.outputStyle, settings.summaryPrompt, base && head ? { base, head } : undefined)
+  const template = await getActiveTemplate('description')
+  const prompt = buildPrompt(pr, commits, files, settings, template, payload.instruction, base && head ? { base, head } : undefined)
 
   return generateText(settings.aiProvider, { ...ai, prompt, maxTokens: 4096, purpose: 'description' })
 }
@@ -214,12 +242,12 @@ function buildPrompt(
   pr: GitHubPR | null,
   commits: GitHubCommit[],
   files: GitHubFile[],
-  language: ResponseLanguage,
-  outputStyle: OutputStyle,
-  summaryPrompt: string,
+  { responseLanguage, summaryPrompt }: ExtensionSettings,
+  template: Template,
+  instruction: string | undefined,
   branchInfo?: { base: string; head: string }
 ): string {
-  const languageInstruction = getLanguageInstruction(language)
+  const languageInstruction = getLanguageInstruction(responseLanguage)
 
   const customInstructions = summaryPrompt
     ? `## Custom Instructions\n${summaryPrompt}\n\n`
@@ -243,62 +271,36 @@ function buildPrompt(
     })
     .join('\n\n')
 
-  const preamble = `You are a helpful code reviewer.
+  // The built-in summary only lists commits; other templates may need the full messages
+  const commitSection = template.id === SUMMARY_TEMPLATE_ID
+    ? commits.map((c) => `- ${c.commit.message.split('\n')[0]}`).join('\n')
+    : commits
+        .map((c, i) => {
+          const [title, ...body] = c.commit.message.split('\n')
+          const detail = body.filter(Boolean).join('\n').trim()
+          return `### Commit ${i + 1}: ${title}${detail ? `\n${detail}` : ''}`
+        })
+        .join('\n\n')
+
+  return `You are a helpful code reviewer.
 
 ${languageInstruction}
 
-${customInstructions}${prHeader}`
+${customInstructions}${prHeader}
 
-  if (outputStyle === 'per-commit') {
-    const commitDetails = commits
-      .map((c, i) => {
-        const [title, ...body] = c.commit.message.split('\n')
-        const detail = body.filter(Boolean).join('\n').trim()
-        return `### Commit ${i + 1}: ${title}${detail ? `\n${detail}` : ''}`
-      })
-      .join('\n\n')
-
-    return `${preamble}
-
-## Commits
-${commitDetails}
+## Commits (${commits.length} total)
+${commitSection}
 
 ## Changed Files (for context)
 ${fileList}
 
 ## Instructions
-For each commit listed above, write a concise 1–2 sentence explanation of what that commit does and why. Use the commit message and the changed files as context. Format the output as:
+Write the PR description for the above changes in this format:
 
-**Commit 1: <commit title>**
-<explanation>
-
-**Commit 2: <commit title>**
-<explanation>
-
-...and so on.`
-  }
-
-  // Default: summary style
-  const commitList = commits
-    .map((c) => `- ${c.commit.message.split('\n')[0]}`)
-    .join('\n')
-
-  return `${preamble}
-
-## Commits (${commits.length} total)
-${commitList}
-
-## Changed Files
-${fileList}
-
-## Instructions
-Generate a PR summary with these sections:
-1. **Summary** - What this PR does in 2-3 sentences
-2. **All Commits** - Every commit listed above MUST appear here, grouped by theme if helpful. Do not skip or omit any commit.
-3. **Testing Notes** - What reviewers should focus on testing`
+${template.body}${oneTimeSection(instruction)}`
 }
 
-async function handleGenerateTitle(payload: GenerateTitlePayload): Promise<string> {
+async function handleGenerateTitle(payload: GeneratePayload): Promise<string> {
   const settings = await getSettings()
 
   if (!settings.githubToken) {
@@ -340,7 +342,8 @@ async function handleGenerateTitle(payload: GenerateTitlePayload): Promise<strin
     throw new Error('Invalid payload: must provide pullNumber or head.')
   }
 
-  const prompt = buildTitlePrompt(commits, files, headBranch, settings.responseLanguage, settings.titlePrompt)
+  const template = await getActiveTemplate('title')
+  const prompt = buildTitlePrompt(commits, files, headBranch, settings, template, payload.instruction)
 
   return generateText(settings.aiProvider, { ...ai, prompt, maxTokens: 100, purpose: 'title' })
 }
@@ -349,10 +352,11 @@ function buildTitlePrompt(
   commits: GitHubCommit[],
   files: GitHubFile[],
   headBranch: string,
-  language: ResponseLanguage,
-  titlePrompt: string
+  { responseLanguage, titlePrompt }: ExtensionSettings,
+  template: Template,
+  instruction: string | undefined
 ): string {
-  const languageInstruction = getLanguageInstruction(language)
+  const languageInstruction = getLanguageInstruction(responseLanguage)
 
   const customInstructions = titlePrompt
     ? `## Custom Instructions\n${titlePrompt}\n\n`
@@ -380,5 +384,9 @@ ${commitList}
 ${fileList}
 
 ## Instructions
-Generate a concise PR title for the above changes. Return ONLY the PR title with no explanation, no markdown formatting, and no quotes. The title must be ≤72 characters, use imperative mood (e.g. "Add", "Fix", "Update"), and accurately describe the main purpose of the changes.`
+Generate a concise PR title for the above changes in this format:
+
+${template.body}${oneTimeSection(instruction)}
+
+Return ONLY the PR title with no explanation, no markdown formatting, and no quotes.`
 }

@@ -132,52 +132,66 @@
             </div>
           </section>
 
+          <section class="card" id="templates">
+            <div class="card-header">
+              <h2 data-i18n="tpl-section">Templates</h2>
+            </div>
+            <div class="card-body">
+              <p class="hint" data-i18n="tpl-hint"></p>
+              <div class="tier-group" id="tpl-kinds" role="group" aria-labelledby="tpl-kinds-label">
+                <span id="tpl-kinds-label" hidden data-i18n="tpl-section">Templates</span>
+                <button type="button" class="tier-chip" data-kind="title" data-i18n="custom-instructions-title-label">For Title</button>
+                <button type="button" class="tier-chip" data-kind="description" data-i18n="custom-instructions-summary-label">For Description</button>
+              </div>
+              <div class="provider-layout template-layout">
+                <div class="provider-list" id="tpl-list"></div>
+                <div>
+                  <div class="field">
+                    <label for="tpl-name" data-i18n="tpl-name">Name</label>
+                    <input type="text" id="tpl-name" maxlength="60" autocomplete="off" />
+                  </div>
+                  <div class="field">
+                    <label for="tpl-body" data-i18n="tpl-body">Format instructions</label>
+                    <textarea id="tpl-body" rows="10"></textarea>
+                    <p class="hint" id="tpl-title-note" data-i18n="tpl-title-note"></p>
+                  </div>
+                  <div class="template-actions">
+                    <button type="button" id="tpl-save" class="btn-secondary btn-secondary--primary" data-i18n="tpl-save">Save template</button>
+                    <button type="button" id="tpl-use" class="btn-secondary" data-i18n="tpl-use">Use this template</button>
+                    <button type="button" id="tpl-duplicate" class="btn-secondary" data-i18n="tpl-duplicate">Duplicate</button>
+                    <button type="button" id="tpl-delete" class="btn-secondary btn-secondary--danger"></button>
+                  </div>
+                  <p class="hint template-error" id="tpl-error" role="alert"></p>
+                </div>
+              </div>
+            </div>
+          </section>
+
           <section class="card">
             <div class="card-header">
               <h2 data-i18n="output-section">Output</h2>
             </div>
             <div class="card-body">
-              <div class="grid-2 grid-2--sm">
-                <div class="field">
-                  <label data-i18n="style-label">Style</label>
-                  <div class="style-group">
-                    <label class="style-option">
-                      <input type="radio" name="outputStyle" value="summary" />
-                      <span class="style-label">
-                        <span class="style-title" data-i18n="summary-title">PR Description</span>
-                        <span class="style-desc" data-i18n="summary-desc">Overall description covering all commits and testing notes</span>
-                      </span>
-                    </label>
-                    <label class="style-option">
-                      <input type="radio" name="outputStyle" value="per-commit" />
-                      <span class="style-label">
-                        <span class="style-title" data-i18n="per-commit-title">Per-commit</span>
-                        <span class="style-desc" data-i18n="per-commit-desc">Explain what each commit does, one by one</span>
-                      </span>
-                    </label>
-                  </div>
-                </div>
-                <div class="field">
-                  <label for="response-language" data-i18n="response-language-label">Output Language</label>
-                  <select id="response-language" name="responseLanguage">
-                    <option value="english">English</option>
-                    <option value="traditional-chinese">繁體中文</option>
-                    <option value="simplified-chinese">简体中文</option>
-                    <option value="japanese">日本語</option>
-                    <option value="korean">한국어</option>
-                    <option value="spanish">Español</option>
-                    <option value="portuguese">Português</option>
-                    <option value="french">Français</option>
-                    <option value="german">Deutsch</option>
-                    <option value="italian">Italiano</option>
-                    <option value="russian">Русский</option>
-                    <option value="thai">ไทย</option>
-                    <option value="vietnamese">Tiếng Việt</option>
-                    <option value="indonesian">Bahasa Indonesia</option>
-                    <option value="turkish">Türkçe</option>
-                    <option value="dutch">Nederlands</option>
-                  </select>
-                </div>
+              <div class="field">
+                <label for="response-language" data-i18n="response-language-label">Output Language</label>
+                <select id="response-language" name="responseLanguage">
+                  <option value="english">English</option>
+                  <option value="traditional-chinese">繁體中文</option>
+                  <option value="simplified-chinese">简体中文</option>
+                  <option value="japanese">日本語</option>
+                  <option value="korean">한국어</option>
+                  <option value="spanish">Español</option>
+                  <option value="portuguese">Português</option>
+                  <option value="french">Français</option>
+                  <option value="german">Deutsch</option>
+                  <option value="italian">Italiano</option>
+                  <option value="russian">Русский</option>
+                  <option value="thai">ไทย</option>
+                  <option value="vietnamese">Tiếng Việt</option>
+                  <option value="indonesian">Bahasa Indonesia</option>
+                  <option value="turkish">Türkçe</option>
+                  <option value="dutch">Nederlands</option>
+                </select>
               </div>
               <div class="field">
                 <label data-i18n="custom-instructions-label">Custom Instructions</label>

@@ -1,11 +1,13 @@
 import { getSettings, saveSettings } from '../utils/storage'
 import {
-  ExtensionSettings, AIProvider, AI_PROVIDERS, ProviderConfig, ResponseLanguage, OutputStyle, UILanguage,
+  ExtensionSettings, AIProvider, AI_PROVIDERS, ProviderConfig, ResponseLanguage, UILanguage,
   DEFAULT_MODEL, DEFAULT_SETTINGS,
 } from '../types/settings'
 import { listTextModels, testConnection } from '../providers'
 import { PROVIDER_META, Tier, ModelInfo, groupModels, pickTierModel, isTextModel, describeModel } from '../providers/catalog'
 import { ModelListEntry } from '../providers/types'
+import { TEMPLATE_STRINGS } from '../i18n/templates'
+import { initTemplates, setTemplateLanguage } from './templates'
 import './options.css'
 
 // ── Translations ──────────────────────────────────────────
@@ -23,11 +25,6 @@ const EN_TRANSLATIONS = {
   'api-key-label': 'API Key',
   'model-label': 'Model',
   'output-section': 'Output',
-  'style-label': 'Style',
-  'summary-title': 'PR Description',
-  'summary-desc': 'Overall description covering all commits and testing notes',
-  'per-commit-title': 'Per-commit',
-  'per-commit-desc': 'Explain what each commit does, one by one',
   'response-language-label': 'Output Language',
   'custom-instructions-label': 'Custom Instructions',
   'custom-instructions-hint': 'Prepended to every prompt. Enforce conventions, format, or review focus areas.',
@@ -100,11 +97,6 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'api-key-label': 'API 金鑰',
     'model-label': '模型',
     'output-section': '輸出',
-    'style-label': '輸出風格',
-    'summary-title': 'PR 描述',
-    'summary-desc': '包含所有 commit 的整體描述與測試注意事項',
-    'per-commit-title': '逐 Commit 說明',
-    'per-commit-desc': '逐一說明每個 commit 的變更內容',
     'response-language-label': '輸出語言',
     'custom-instructions-label': '自訂指令',
     'custom-instructions-hint': '加在每次 prompt 的開頭，可用來強制執行規範、格式或審查重點。',
@@ -153,11 +145,6 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'api-key-label': 'API 密钥',
     'model-label': '模型',
     'output-section': '输出',
-    'style-label': '输出风格',
-    'summary-title': 'PR 描述',
-    'summary-desc': '包含所有 commit 的整体描述与测试注意事项',
-    'per-commit-title': '逐 Commit 说明',
-    'per-commit-desc': '逐一说明每个 commit 的变更内容',
     'response-language-label': '输出语言',
     'custom-instructions-label': '自定义指令',
     'custom-instructions-hint': '会加在每次 prompt 开头，可用于强制规范、格式或审查重点。',
@@ -206,11 +193,6 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'api-key-label': 'API キー',
     'model-label': 'モデル',
     'output-section': '出力',
-    'style-label': 'スタイル',
-    'summary-title': 'PR 説明',
-    'summary-desc': 'すべてのコミットとテスト観点を含む全体説明',
-    'per-commit-title': 'コミットごと',
-    'per-commit-desc': '各コミットの内容を1つずつ説明',
     'response-language-label': '出力言語',
     'custom-instructions-label': 'カスタム指示',
     'custom-instructions-hint': '毎回のプロンプト先頭に追加します。規約、形式、レビュー観点を指定できます。',
@@ -259,11 +241,6 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'api-key-label': 'API 키',
     'model-label': '모델',
     'output-section': '출력',
-    'style-label': '스타일',
-    'summary-title': 'PR 설명',
-    'summary-desc': '모든 커밋과 테스트 포인트를 포함한 전체 설명',
-    'per-commit-title': '커밋별',
-    'per-commit-desc': '각 커밋 변경 내용을 하나씩 설명',
     'response-language-label': '출력 언어',
     'custom-instructions-label': '사용자 지침',
     'custom-instructions-hint': '매 프롬프트 앞에 추가됩니다. 규칙, 형식, 리뷰 초점을 지정할 수 있습니다.',
@@ -312,11 +289,6 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'api-key-label': 'Clave API',
     'model-label': 'Modelo',
     'output-section': 'Salida',
-    'style-label': 'Estilo',
-    'summary-title': 'Descripción del PR',
-    'summary-desc': 'Descripción general de todos los commits y notas de prueba',
-    'per-commit-title': 'Por commit',
-    'per-commit-desc': 'Explica qué hace cada commit, uno por uno',
     'response-language-label': 'Idioma de salida',
     'custom-instructions-label': 'Instrucciones personalizadas',
     'custom-instructions-hint': 'Se agrega al inicio de cada prompt. Úsalo para imponer convenciones, formato o focos de revisión.',
@@ -365,11 +337,6 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'api-key-label': 'Chave de API',
     'model-label': 'Modelo',
     'output-section': 'Saída',
-    'style-label': 'Estilo',
-    'summary-title': 'Descrição do PR',
-    'summary-desc': 'Descrição geral cobrindo todos os commits e notas de teste',
-    'per-commit-title': 'Por commit',
-    'per-commit-desc': 'Explique o que cada commit faz, um por um',
     'response-language-label': 'Idioma de saída',
     'custom-instructions-label': 'Instruções personalizadas',
     'custom-instructions-hint': 'Adicionado ao início de cada prompt. Defina convenções, formato ou foco de revisão.',
@@ -418,11 +385,6 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'api-key-label': 'Clé API',
     'model-label': 'Modèle',
     'output-section': 'Sortie',
-    'style-label': 'Style',
-    'summary-title': 'Description de PR',
-    'summary-desc': 'Description globale couvrant tous les commits et les notes de test',
-    'per-commit-title': 'Par commit',
-    'per-commit-desc': 'Explique ce que fait chaque commit, un par un',
     'response-language-label': 'Langue de sortie',
     'custom-instructions-label': 'Instructions personnalisées',
     'custom-instructions-hint': 'Ajouté au début de chaque prompt. Imposer des conventions, un format ou des axes de revue.',
@@ -471,11 +433,6 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'api-key-label': 'API-Schlüssel',
     'model-label': 'Modell',
     'output-section': 'Ausgabe',
-    'style-label': 'Stil',
-    'summary-title': 'PR-Beschreibung',
-    'summary-desc': 'Gesamtbeschreibung aller Commits inkl. Testhinweisen',
-    'per-commit-title': 'Pro Commit',
-    'per-commit-desc': 'Erklärt nacheinander, was jeder Commit macht',
     'response-language-label': 'Ausgabesprache',
     'custom-instructions-label': 'Benutzerdefinierte Anweisungen',
     'custom-instructions-hint': 'Wird jedem Prompt vorangestellt. Für Konventionen, Format oder Review-Fokus.',
@@ -524,11 +481,6 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'api-key-label': 'Chiave API',
     'model-label': 'Modello',
     'output-section': 'Output',
-    'style-label': 'Stile',
-    'summary-title': 'Descrizione PR',
-    'summary-desc': 'Descrizione generale con tutti i commit e note di test',
-    'per-commit-title': 'Per commit',
-    'per-commit-desc': 'Spiega cosa fa ogni commit, uno per uno',
     'response-language-label': 'Lingua di output',
     'custom-instructions-label': 'Istruzioni personalizzate',
     'custom-instructions-hint': 'Aggiunte all’inizio di ogni prompt. Imposta convenzioni, formato o focus di review.',
@@ -577,11 +529,6 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'api-key-label': 'API-ключ',
     'model-label': 'Модель',
     'output-section': 'Вывод',
-    'style-label': 'Стиль',
-    'summary-title': 'Описание PR',
-    'summary-desc': 'Общее описание по всем коммитам и заметкам по тестированию',
-    'per-commit-title': 'По коммитам',
-    'per-commit-desc': 'Объяснить по очереди, что делает каждый коммит',
     'response-language-label': 'Язык вывода',
     'custom-instructions-label': 'Пользовательские инструкции',
     'custom-instructions-hint': 'Добавляются в начало каждого prompt. Задайте формат, правила или фокус ревью.',
@@ -630,11 +577,6 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'api-key-label': 'คีย์ API',
     'model-label': 'โมเดล',
     'output-section': 'ผลลัพธ์',
-    'style-label': 'รูปแบบ',
-    'summary-title': 'คำอธิบาย PR',
-    'summary-desc': 'คำอธิบายภาพรวมครอบคลุมทุก commit และหมายเหตุการทดสอบ',
-    'per-commit-title': 'แยกตาม commit',
-    'per-commit-desc': 'อธิบายว่าแต่ละ commit ทำอะไรทีละรายการ',
     'response-language-label': 'ภาษาผลลัพธ์',
     'custom-instructions-label': 'คำสั่งเพิ่มเติม',
     'custom-instructions-hint': 'จะถูกเติมไว้ต้น prompt ทุกครั้ง ใช้กำหนดรูปแบบ มาตรฐาน หรือจุดโฟกัสการรีวิว',
@@ -683,11 +625,6 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'api-key-label': 'API Key',
     'model-label': 'Mô hình',
     'output-section': 'Đầu ra',
-    'style-label': 'Kiểu',
-    'summary-title': 'Mô tả PR',
-    'summary-desc': 'Mô tả tổng quan gồm mọi commit và ghi chú kiểm thử',
-    'per-commit-title': 'Theo commit',
-    'per-commit-desc': 'Giải thích từng commit làm gì, lần lượt',
     'response-language-label': 'Ngôn ngữ đầu ra',
     'custom-instructions-label': 'Hướng dẫn tùy chỉnh',
     'custom-instructions-hint': 'Được thêm vào đầu mỗi prompt. Dùng để áp quy ước, định dạng hoặc trọng tâm review.',
@@ -736,11 +673,6 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'api-key-label': 'Kunci API',
     'model-label': 'Model',
     'output-section': 'Output',
-    'style-label': 'Gaya',
-    'summary-title': 'Deskripsi PR',
-    'summary-desc': 'Deskripsi keseluruhan mencakup semua commit dan catatan pengujian',
-    'per-commit-title': 'Per commit',
-    'per-commit-desc': 'Jelaskan satu per satu apa yang dilakukan tiap commit',
     'response-language-label': 'Bahasa output',
     'custom-instructions-label': 'Instruksi khusus',
     'custom-instructions-hint': 'Ditambahkan di awal setiap prompt. Tetapkan konvensi, format, atau fokus review.',
@@ -789,11 +721,6 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'api-key-label': 'API Anahtarı',
     'model-label': 'Model',
     'output-section': 'Çıktı',
-    'style-label': 'Stil',
-    'summary-title': 'PR Açıklaması',
-    'summary-desc': 'Tüm commitleri ve test notlarını kapsayan genel açıklama',
-    'per-commit-title': 'Commit bazında',
-    'per-commit-desc': 'Her commitin ne yaptığını tek tek açıklar',
     'response-language-label': 'Çıktı dili',
     'custom-instructions-label': 'Özel talimatlar',
     'custom-instructions-hint': 'Her promptun başına eklenir. Kural, format veya inceleme odağı tanımlayabilirsiniz.',
@@ -842,11 +769,6 @@ const TRANSLATIONS: Record<UILanguage, Record<TranslationKey, string>> = {
     'api-key-label': 'API-sleutel',
     'model-label': 'Model',
     'output-section': 'Uitvoer',
-    'style-label': 'Stijl',
-    'summary-title': 'PR-beschrijving',
-    'summary-desc': 'Algemene beschrijving van alle commits en testnotities',
-    'per-commit-title': 'Per commit',
-    'per-commit-desc': 'Leg per commit uit wat er is gedaan',
     'response-language-label': 'Uitvoertaal',
     'custom-instructions-label': 'Aangepaste instructies',
     'custom-instructions-hint': 'Wordt voor elke prompt toegevoegd. Dwing conventies, formaat of reviewfocus af.',
@@ -888,16 +810,19 @@ let currentUILang: UILanguage = 'english'
 
 function applyTranslations(lang: UILanguage): void {
   currentUILang = lang
-  const t = TRANSLATIONS[lang] ?? TRANSLATIONS.english
+  const t: Record<string, string | undefined> = {
+    ...(TRANSLATIONS[lang] ?? TRANSLATIONS.english),
+    ...(TEMPLATE_STRINGS[lang] ?? TEMPLATE_STRINGS.english),
+  }
 
   // The attribute is an untyped string, so the lookup may still miss — hence the guard.
   document.querySelectorAll<HTMLElement>('[data-i18n]').forEach((el) => {
-    const text = t[el.getAttribute('data-i18n') as TranslationKey]
+    const text = t[el.getAttribute('data-i18n')!]
     if (text !== undefined) el.textContent = text
   })
 
   document.querySelectorAll<HTMLElement>('[data-i18n-placeholder]').forEach((el) => {
-    const text = t[el.getAttribute('data-i18n-placeholder') as TranslationKey]
+    const text = t[el.getAttribute('data-i18n-placeholder')!]
     if (text !== undefined) (el as HTMLInputElement | HTMLTextAreaElement).placeholder = text
   })
 
@@ -906,6 +831,7 @@ function applyTranslations(lang: UILanguage): void {
   document.documentElement.lang = selected.locale
   highlightActiveUILanguage(lang)
   refreshProviderUI()
+  setTemplateLanguage(lang)
 }
 
 // ── Password reveal ───────────────────────────────────────
@@ -1383,9 +1309,6 @@ async function loadSettings(): Promise<void> {
   ;(form.elements.namedItem('responseLanguage') as HTMLSelectElement).value = settings.responseLanguage
   ;(form.elements.namedItem('titlePrompt') as HTMLTextAreaElement).value = settings.titlePrompt
   ;(form.elements.namedItem('summaryPrompt') as HTMLTextAreaElement).value = settings.summaryPrompt
-  form.querySelectorAll<HTMLInputElement>('input[name="outputStyle"]').forEach((r) => {
-    r.checked = r.value === settings.outputStyle
-  })
 
   drafts = structuredClone(settings.providers)
   activeProvider = settings.aiProvider
@@ -1457,11 +1380,11 @@ form.addEventListener('submit', async (e) => {
     for (const id of AI_PROVIDERS) providers[id].model ||= DEFAULT_MODEL[id]
 
     const settings: ExtensionSettings = {
+      ...(await getSettings()),
       githubToken: (formData.get('githubToken') as string).trim(),
       aiProvider: activeProvider,
       providers,
       responseLanguage: (formData.get('responseLanguage') as ResponseLanguage) || 'english',
-      outputStyle: (formData.get('outputStyle') as OutputStyle) || 'summary',
       titlePrompt: (formData.get('titlePrompt') as string).trim(),
       summaryPrompt: (formData.get('summaryPrompt') as string).trim(),
       uiLanguage: currentUILang,
@@ -1605,5 +1528,6 @@ function showVersion(): void {
 
 renderUILanguageOptions()
 showVersion()
-void loadSettings()
+// In this order, so the settings have their final height before a link scrolls to the templates
+void loadSettings().then(initTemplates)
 initRevealButtons()
