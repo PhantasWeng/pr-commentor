@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Badge } from '@/components/ui/badge'
+import { CircleAlertIcon } from 'lucide-react'
+import { Hint } from '@/components/hint'
+import { Spinner } from '@/components/ui/spinner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { cn } from 'cn'
 import { StringKey, translator, UI_LANGUAGE_OPTIONS } from '../i18n/settings'
 import { AI_PROVIDERS, ExtensionSettings } from '../types/settings'
 import { AboutPage } from './about-page'
 import { ConnectPage } from './connect/connect-page'
-import { AppContext } from './context'
+import { AppContext, useApp } from './context'
 import { SetupPage } from './connect/setup-page'
 import { useConnectionDrafts } from './use-connection-drafts'
 import { Connections, useConnections } from './use-connections'
@@ -72,7 +74,7 @@ export function App() {
         <SetupPage onFinish={() => leaveSetup('write')} onSkip={() => leaveSetup('connect')} />
       ) : (
         <div className="grid h-dvh grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[13rem_minmax(0,1fr)] md:grid-rows-1">
-          <nav aria-label={t('page-title')} className="flex flex-wrap items-center gap-0.5 border-b bg-muted/50 p-3 md:flex-col md:items-stretch md:border-r md:border-b-0">
+          <nav aria-label={t('page-title')} className="flex flex-wrap items-center gap-0.5 border-b bg-muted/50 p-3 md:flex-col md:flex-nowrap md:items-stretch md:border-r md:border-b-0">
             <div className="mr-auto flex items-center gap-2.5 px-2 md:mr-0 md:pt-2 md:pb-5">
               <img src="/icons/icon48.png" alt="" className="size-7" />
               <span className="font-semibold">PR Commentor</span>
@@ -87,12 +89,8 @@ export function App() {
                   item === page && 'bg-background font-medium shadow-xs ring-1 ring-border hover:bg-background'
                 )}
               >
-                {t(PAGE_LABEL[item])}
-                {item === 'connect' && overall !== 'ok' && (
-                  <Badge variant={overall === 'error' ? 'destructive' : 'secondary'} className="ml-auto">
-                    {t(`status-${overall}`)}
-                  </Badge>
-                )}
+                <span className="truncate">{t(PAGE_LABEL[item])}</span>
+                {item === 'connect' && <StatusIcon status={overall} />}
               </a>
             ))}
             <SaveNote error={error} savedAt={savedAt} text={t('saved')} />
@@ -104,6 +102,20 @@ export function App() {
         </div>
       )}
     </TooltipProvider></AppContext>
+  )
+}
+
+/** An icon rather than text, which would not fit next to the label in every language. */
+function StatusIcon({ status }: { status: Overall }) {
+  const { t } = useApp()
+  if (status === 'ok') return null
+  const label = t(`status-${status}`)
+  return (
+    <Hint text={label} side="right">
+      <span role="img" aria-label={label} className={cn('ml-auto shrink-0 [&_svg]:size-4', status === 'error' ? 'text-destructive' : 'text-muted-foreground')}>
+        {status === 'checking' ? <Spinner /> : <CircleAlertIcon />}
+      </span>
+    </Hint>
   )
 }
 
