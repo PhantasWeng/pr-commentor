@@ -1,0 +1,98 @@
+@import "tailwindcss" source(none);
+@import "tw-animate-css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "./shadcn.css";
+@import "./theme.css";
+
+@source "../options";
+@source "../components";
+
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+:root {
+  color-scheme: light dark;
+  --app-font-sans: "Geist Variable", system-ui, sans-serif;
+  --app-font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --radius: 0.625rem;
+  --success: oklch(0.48 0.12 152);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.922 0 0);
+    --primary-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.269 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.556 0 0);
+    --success: oklch(0.78 0.14 152);
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply bg-background font-sans text-foreground;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  /* Chrome shrinks text on extension pages to 75% */
+  body {
+    @apply text-sm;
+  }
+}
+
+/* Generated descriptions, close to how GitHub renders them */
+@layer components {
+  .markdown {
+    @apply leading-6 wrap-anywhere;
+
+    :is(h1, h2, h3, h4) { @apply mt-5 mb-2 text-base font-semibold first:mt-0; }
+    :is(h1, h2) { @apply border-b pb-1.5 text-lg; }
+    :is(p, ul, ol, pre, blockquote) { @apply mb-3; }
+    :is(ul, ol) { @apply pl-5; }
+    ul { @apply list-disc; }
+    ol { @apply list-decimal; }
+    li { @apply my-1; }
+    li > p { @apply mb-1; }
+    a { @apply underline underline-offset-3; }
+    code { @apply rounded bg-muted px-1 py-0.5 font-mono text-[0.85em]; }
+    pre { @apply overflow-x-auto rounded-lg bg-muted p-3; }
+    pre code { @apply bg-transparent p-0; }
+    blockquote { @apply border-l-2 pl-3 text-muted-foreground; }
+  }
+}

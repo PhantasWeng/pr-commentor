@@ -62,3 +62,12 @@ export async function saveSettings(settings: ExtensionSettings): Promise<void> {
     })
   })
 }
+
+/** Run `listener` when the settings change in any tab or on another device. Returns a function that stops it. */
+export function onSettingsChanged(listener: () => void): () => void {
+  const onChange = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
+    if (area === 'sync' && STORAGE_KEY in changes) listener()
+  }
+  chrome.storage.onChanged.addListener(onChange)
+  return () => chrome.storage.onChanged.removeListener(onChange)
+}

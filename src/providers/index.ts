@@ -1,11 +1,13 @@
 import { AIProvider } from '../types/settings'
-import { AdapterMap, GenerateRequest, ModelListEntry } from './types'
+import { AdapterMap, GenerateRequest, ModelListEntry, Purpose } from './types'
 import { isTextModel } from './catalog'
 import { claude } from './claude'
 import { openai } from './openai'
 import { gemini } from './gemini'
 
 const ADAPTERS: AdapterMap = { claude, openai, gemini }
+
+export const MAX_OUTPUT_TOKENS: Record<Purpose, number> = { title: 100, description: 4096 }
 
 export function generateText(provider: AIProvider, req: GenerateRequest): Promise<string> {
   return ADAPTERS[provider].generate(req)
