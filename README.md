@@ -6,7 +6,7 @@
 
 ![PR Commentor](./documents/pr-commentor.jpg)
 
-PR Commentor injects a **Generate Description** button into every GitHub pull request comment box and a **Generate Title** button next to the PR title field. One click fetches the full diff and commit history from the GitHub API, sends it to your chosen AI model, and inserts the result straight into the text area — ready to submit.
+PR Commentor adds a **Generate Title** button next to the PR title field and a **Generate Description** button to every GitHub pull request comment box. One click fetches the commits and diff from the GitHub API, sends them to your AI model with the template you chose, and puts the result straight into the field, ready to submit.
 
 ---
 
@@ -14,40 +14,40 @@ PR Commentor injects a **Generate Description** button into every GitHub pull re
 
 ### Detailed Description
 
-**PR Commentor** adds AI-powered "Generate Description" and "Generate Title" buttons directly into the GitHub pull request UI. Stop writing PR descriptions from scratch — let the AI analyze your commits and diffs and do the first draft for you.
+**PR Commentor** adds AI-powered "Generate Title" and "Generate Description" buttons to the GitHub pull request page. Write your team's format once as a template, and the AI drafts every title and description in it from your commits and diff.
 
 **How it works**
 
-1. Open any GitHub pull request (or the compare page before opening a PR).
-2. Click **Generate Description** in the comment toolbar — the extension fetches the PR metadata, all commits, and the full diff from the GitHub API, then sends it to your AI provider.
-3. The generated description is inserted into the comment box immediately. Edit and submit.
-4. Click **Generate Title** next to the PR title field to get a concise, imperative-mood title (≤ 72 characters) based on the same data.
+1. Open any GitHub pull request, or the compare page before you open one.
+2. Click **Generate Description** in the comment toolbar. The extension fetches the PR details, every commit and the diff from the GitHub API, and sends them to your AI provider.
+3. The description is inserted into the comment box. Edit it and submit.
+4. Click **Generate Title** next to the title field for a title in the format of your title template.
+5. Open the menu next to either button to pick another template or add one-time instructions.
 
 **Features**
 
-- **Three AI providers** — Claude (Anthropic), GPT (OpenAI) and Gemini (Google). Each keeps its own API key and model, so you can set up all three and switch with one click. Bring your own keys; nothing is stored outside your browser.
-- **Two output styles** — *PR Description* produces an overall description with a summary, commit list, and testing notes. *Per-commit* explains each commit individually, one by one.
-- **Output language** — 16 languages: English, 繁體中文, 简体中文, 日本語, 한국어, Español, Português, Français, Deutsch, Italiano, Русский, ไทย, Tiếng Việt, Bahasa Indonesia, Türkçe, and Nederlands. Switch at any time in Settings.
-- **Custom instructions** — two separate fields, one **For Title** and one **For Summary**, each prepended to its own prompt (e.g. "Always flag missing tests. Focus on security implications.") to enforce team conventions.
-- **Model picker** — **Fast / Balanced / Best** shortcuts pick the newest model in each tier. The searchable list groups models by generation, tags reasoning models, and folds dated snapshots away. Any model name can still be typed in.
-- **Connection test** — verify your API key and model work before you need them.
-- **Private repo support** — works with both public and private repositories when your GitHub token has the required scopes.
-- **UI language** — the settings page itself supports all 16 languages, so you can configure the extension in your preferred language.
-- **Inline review comments** — Generate Description works not only in the main PR comment box, but also in inline review comment threads during code review.
-- **Token visibility toggle** — eye icon buttons on the GitHub Token and API Key fields let you show/hide credentials.
-- **Model compatibility** — Scan leaves out models that cannot generate text here (audio, image, embedding, Responses-API-only). The settings page warns when the chosen model is not in your key's list. Requests adapt to each model generation (token limit parameter, thinking budget, effort), and any parameter a model rejects is dropped and remembered.
-- **Dark mode ready** — uses GitHub's native CSS custom properties; looks correct in all themes.
-- **GitHub SPA navigation** — stays active as you navigate between PRs without refreshing the page.
+- **Templates** — titles and descriptions each have their own templates. Start from the built-ins (*Standard* and *Conventional Commits* for titles, *Summary* and *Per commit* for descriptions), edit them, or write your own. Double-click a template to make it the default; hide the ones you rarely use from the menu.
+- **One-time instructions** — add something for this PR only, such as "Highlight breaking API changes". It is cleared when you leave the page.
+- **Shared rules** — your team's rules (for example "Start the title with the Jira ticket ID"), sent with every template. One set for titles, one for descriptions.
+- **Try before you use** — generate with a template on a sample PR or one of your own, and see the exact prompt that was sent. Nothing is written to GitHub.
+- **Three AI providers** — Claude (Anthropic), GPT (OpenAI) and Gemini (Google). Each keeps its own key and model, so you can set up all three and switch with one click. Bring your own keys.
+- **Output language** — 16 languages: English, 繁體中文, 简体中文, 日本語, 한국어, Español, Português, Français, Deutsch, Italiano, Русский, ไทย, Tiếng Việt, Bahasa Indonesia, Türkçe and Nederlands.
+- **Model picker** — **Fast / Balanced / Best** pick the newest model in each tier. The searchable list groups models by generation and folds dated snapshots away. Any model name can still be typed in.
+- **Connection checks** — keys are checked as you paste them, each provider has a Test Connection button, and the GitHub token shows its account, whether it can read private repositories, and when it expires.
+- **Works where you write** — the PR description, regular comments, inline review comments and the compare page, in GitHub's new and old editors.
+- **UI language** — the settings page is available in all 16 languages.
+- **Matches GitHub** — the buttons use GitHub's own colors, in light and dark themes.
+- **GitHub navigation** — keeps working as you move between pages without a reload.
 
 **Permissions used**
 
-- `storage` — saves your settings (tokens, API keys, preferences) locally in your browser via `chrome.storage.sync`. Nothing is sent to any server other than the GitHub and AI provider APIs you configure.
-- `activeTab` — reads the current GitHub PR URL to extract owner, repo, and PR number.
-- Host permissions for `api.github.com`, `api.anthropic.com`, and `api.openai.com` — required to fetch PR data and call the AI APIs directly from the extension. The Gemini API allows browser requests, so it needs no extra permission.
+- `storage` — saves your settings and templates in your browser via `chrome.storage.sync`. Nothing is sent to any server other than the GitHub and AI provider APIs you configure.
+- `activeTab` — reads the current GitHub PR URL to get the owner, repo and PR number.
+- Host permissions for `api.github.com`, `api.anthropic.com` and `api.openai.com` — needed to fetch PR data and call the AI APIs directly from the extension. The Gemini API allows browser requests, so it needs no extra permission.
 
 **Privacy**
 
-Your GitHub token and AI API key are stored only in Chrome's encrypted sync storage and are sent only to their respective services (GitHub and your chosen AI provider). PR Commentor does not collect, transmit, or log any data.
+Your GitHub token and AI API keys are stored only in Chrome's sync storage and are sent only to their own services (GitHub and your chosen AI provider). PR Commentor does not collect, transmit or log any data.
 
 ---
 
@@ -55,21 +55,21 @@ Your GitHub token and AI API key are stored only in Chrome's encrypted sync stor
 
 | Feature | Detail |
 |---|---|
-| Generate Description | Inserts a full PR description (overview + commits + testing notes) into any comment box, including inline review comments |
-| Generate Title | Suggests a concise PR title (≤ 72 chars, imperative mood) next to the title field |
+| Generate Title | Writes a PR title in the format of the title template, next to the title field |
+| Generate Description | Writes a PR description in any comment box, including inline review comments |
+| Templates | Separate templates for titles and descriptions; built-ins can be edited and restored |
+| Template menu | Pick a template, add one-time instructions, or open settings from the button's menu |
+| Shared rules | Your own rules, sent with every template (one set for titles, one for descriptions) |
+| Try it out | Test a template on a sample PR or your own PR URL and see the full prompt |
 | AI Providers | Claude (`claude-sonnet-5-5`) · GPT (`gpt-5-mini`) · Gemini (`gemini-2.5-flash`) — one key per provider, switch any time |
-| Output Style | **PR Description** (overall) or **Per-commit** (explain each commit individually) |
 | Output Language | 16 languages (EN, 繁中, 简中, 日, 한, ES, PT, FR, DE, IT, RU, TH, VI, ID, TR, NL) |
-| UI Language | Settings page available in all 16 supported languages |
-| Custom Instructions | Separate prefix prompts for Generate Title and Generate Description |
+| UI Language | Settings page available in all 16 languages |
 | Model Picker | Fast / Balanced / Best shortcuts, models grouped by generation, dated snapshots folded away |
-| Model Scan | Auto-fetches the models your key can use and leaves out ones that cannot generate text |
-| Connection Test | One-click API key + model validation |
-| Token Visibility | Eye icon toggle to show/hide GitHub Token and API Key fields |
+| Connection Test | Per-provider test; GitHub token account, private-repo access and expiry shown |
 | Private Repos | Supported with a GitHub token with `repo` scope |
 | Compare Pages | Works on `/compare/*` pages before a PR is created |
-| SPA Navigation | Works across GitHub's Turbo/SPA navigation |
-| Dark Mode | Uses GitHub CSS variables — adapts to all themes automatically |
+| Editors | GitHub's new and old comment editors |
+| Dark Mode | Uses GitHub's CSS variables and follows its theme |
 
 ---
 
@@ -97,23 +97,25 @@ npm run build
 
 ## Setup
 
-The settings page opens automatically on first install. You can reopen it anytime by clicking the extension icon.
-
-![Connections page — API keys and models for each AI provider](./documents/pr-commentor3.jpg)
+The settings page opens on first install and asks for two things: a GitHub token and one AI key. You can reopen it anytime by clicking the extension icon. It has three pages: **Writing**, **Connections** and **About**.
 
 ### 1. GitHub Personal Access Token
 
-Required to read PR data via the GitHub API.
+Required to read PR data through the GitHub API.
 
-- Go to **GitHub → Settings → Developer settings → Personal access tokens → Classic**
-- Create a token with the **`repo`** scope (needed for private repos; `public_repo` is sufficient for public-only)
-- Paste the token (`ghp_…`) into the **GitHub Token** field
+- Go to **GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic)**
+- Create a token with the **`repo`** scope (needed for private repos)
+- Paste the token (`ghp_…`) into **Personal access token** under **Connections**
 
-> **Fine-grained tokens** require organization admin approval before they work on org repositories. Classic tokens are recommended.
+Once pasted, the page shows the account, whether the token can read private repositories, and when it expires.
+
+> **Fine-grained tokens** work too, but your organization may have to approve them, and they only read the repositories you picked. If your organization uses SSO, authorize the token for it on GitHub.
 
 ### 2. AI Provider & API Key
 
-Pick a provider from the list and paste its API key. Every provider keeps its own key and model; the one marked **Active** is used by the GitHub buttons — click **Use this provider** to switch.
+![Connections page — API keys and models for each AI provider](./documents/pr-commentor3.jpg)
+
+Each provider keeps its own key and model. The one marked **Active** is used by the GitHub buttons; click **Use this provider** to switch.
 
 | Provider | Where to get a key |
 |---|---|
@@ -121,20 +123,22 @@ Pick a provider from the list and paste its API key. Every provider keeps its ow
 | GPT (OpenAI) | [platform.openai.com](https://platform.openai.com/api-keys) |
 | Gemini (Google) | [aistudio.google.com](https://aistudio.google.com/apikey) |
 
-Models are scanned automatically once a key is entered. Click **Fast**, **Balanced** or **Best** to take the newest model in that tier, or pick or type any model name.
-Click **Test Connection** to confirm everything is working.
+Models are loaded once a key is entered. Click **Fast**, **Balanced** or **Best** for the newest model in that tier, or pick or type any model name. Click **Test Connection** to try it, then **Save**. Changes on this page are saved only when you click Save.
 
-### 3. Output Preferences
+### 3. Templates and Shared Rules
 
 ![Writing page — Templates, shared rules, and a live try-out](./documents/pr-commentor4.jpg)
 
-| Setting | Options |
-|---|---|
-| Style | PR Description · Per-commit |
-| Language | 16 languages (EN, 繁中, 简中, 日, 한, ES, PT, FR, DE, IT, RU, TH, VI, ID, TR, NL) |
-| Custom Instructions | Free-text; **For Title** and **For Summary** are prepended to their respective prompts |
+The **Writing** page has a tab for **Title** and one for **Description**.
 
-Click **Save settings** when done.
+| Setting | What it does |
+|---|---|
+| Templates | The output format sent to the AI. Edit a built-in (**Restore original** brings it back) or click **New template**. Double-click a template, or right-click it, to set it as the default. The eye icon hides it from the menu on PR pages. |
+| Shared rules | Your own instructions, sent with every template of that kind. Formerly called Custom Instructions; yours were kept. |
+| Output Language | The language the AI writes in. 16 languages. |
+| Try it out | Generates with the template you are editing, on the sample PR or a PR URL of your own. **Prompt sent** shows exactly what went to the AI. |
+
+Templates and shared rules are saved with **Save**; the languages save automatically.
 
 ---
 
@@ -144,19 +148,24 @@ Click **Save settings** when done.
 
 ### Generate a PR Description
 
-1. Open a GitHub pull request.
-2. Click anywhere in a comment box — PR description, regular comments, or inline review comment threads.
-3. Click the **Generate Description** button that appears in the comment toolbar.
-4. Wait a few seconds — the AI-generated summary is inserted into the box.
+1. Open a GitHub pull request or compare page.
+2. Find a comment box — the PR description, a regular comment, or an inline review comment.
+3. Click **Generate Description** in its toolbar.
+4. After a few seconds the description is inserted into the box.
 5. Edit as needed and submit.
-
-Works on PR pages (`/pull/*`) and on compare pages (`/compare/*`) before a PR is opened.
 
 ### Generate a PR Title
 
-1. Open a GitHub PR or compare page.
-2. Click **Generate Title** next to the PR title field.
-3. The AI suggests a concise, imperative-mood title based on commits and changed files.
+1. Open a GitHub PR or compare page and edit the title.
+2. Click **Generate Title** next to the title field.
+
+### Pick a template or add one-time instructions
+
+Click the arrow next to either button:
+
+- **Templates** — switch to another template. It stays selected until you pick another one.
+- **One-time instructions…** — add instructions for this PR only. They are added after the template and cleared when you leave the page.
+- **Manage templates…** — opens the Writing page.
 
 ---
 
@@ -171,13 +180,13 @@ npm run publish:ext  # Package and publish extension
 
 > **Note:** `npm run dev` uses `vite build --watch` instead of `vite` (Vite dev server). The `@crxjs/vite-plugin` v2 beta has compatibility issues with Vite 5's dev server — the generated `service-worker-loader.js` tries to connect to `localhost:5173`, which doesn't work for Chrome Extension service workers. Using `build --watch` produces correct output while still auto-rebuilding on every file change. After each rebuild, reload the extension in `chrome://extensions` to see your changes.
 
-**Stack:** TypeScript · Vite · `@crxjs/vite-plugin` · Manifest V3
+**Stack:** TypeScript · React · Tailwind CSS · shadcn/ui · Vite · `@crxjs/vite-plugin` · Manifest V3
 
 ---
 
 ## Privacy & Security
 
-- All tokens and API keys are stored in **`chrome.storage.sync`** (encrypted, synced to your signed-in Chrome profile) and are never sent anywhere except GitHub and your AI provider.
+- All tokens and API keys are stored in **`chrome.storage.sync`** (synced to your signed-in Chrome profile) and are never sent anywhere except GitHub and your AI provider.
 - PR Commentor does not include any analytics, telemetry, or third-party tracking.
 - The extension only activates on `github.com/*/pull/*` and `github.com/*/compare/*` URLs.
 

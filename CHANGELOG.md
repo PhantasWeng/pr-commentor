@@ -5,6 +5,45 @@ All notable changes to PR Commentor are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] — 2026-12-30
+
+### Added
+
+- **Templates.** Titles and descriptions each have their own list of templates. Each template is
+  the output format sent to the AI. Two built-ins come with each kind: *Standard* and
+  *Conventional Commits* for titles, *Summary* and *Per commit* for descriptions. Built-ins can be
+  edited and restored; your own templates can be added, duplicated and deleted.
+- **Split button on the PR page.** Generate Title and Generate Description now have a menu next to
+  them: pick a template for this generation, add one-time instructions, or open template settings.
+  Templates hidden with the eye icon stay out of the menu.
+- **One-time instructions.** Extra instructions for the next generations on the current PR only,
+  added after the template. They are cleared when you leave the page.
+- **Try it out.** The Writing page generates with the template you are editing, on a sample PR or
+  on a pull request URL of your own, and shows the full prompt that was sent. Nothing is written to
+  GitHub.
+- **First-run setup.** A new install asks for a GitHub token and one AI key. The provider is
+  recognized from the key, and both are checked as you paste them.
+- **GitHub token details.** The Connections page shows the account, whether the token can read
+  private repositories, fine-grained tokens, the expiry date and an SSO reminder.
+
+### Changed
+
+- **New settings page.** Rebuilt with shadcn/ui and split into Writing, Connections and About.
+  Output and UI language save automatically; connection changes are saved only when you click
+  Save, and each AI provider has its own Test Connection button.
+- **Custom Instructions are now Shared rules.** They are kept as they were, one for titles and one
+  for descriptions, and are sent with whichever template you use. Your earlier Style choice becomes
+  the default description template.
+- **Prompt order.** The prompt is now built as: PR data, the template (Output Format), Shared rules,
+  then one-time instructions.
+- **Buttons follow GitHub's look**, in light and dark themes, on the new and the old editors.
+
+### Fixed
+
+- **The Generate Description button is back in GitHub's new comment editors.** It was injected into
+  a toolbar GitHub hides, so it never appeared. Pages reached through GitHub's in-app navigation
+  now get the buttons too.
+
 ## [1.3.0] — 2026-09-29
 
 ### Added
@@ -129,6 +168,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Compare URL parsing and content script match patterns.
 
+[1.4.0]: https://github.com/PhantasWeng/pr-commentor/releases
 [1.3.0]: https://github.com/PhantasWeng/pr-commentor/releases
 [1.2.1]: https://github.com/PhantasWeng/pr-commentor/releases
 [1.2.0]: https://github.com/PhantasWeng/pr-commentor/releases
